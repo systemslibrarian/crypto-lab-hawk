@@ -15,7 +15,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  reviewed-artifact:
+    name: Verify the reviewed site and its production files
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'c2982aeba58aea9b7f80eb4cc531f33757191e93'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Require the reviewed revision and workflow-only changes
+        run: |
+          test "$(git rev-parse HEAD^)" = "0884cd2bd21d6afeba12810a896f638d5cb2bf70"
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude).github/workflows/ci.yml'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run the correction checks
+        run: |
+          node --import tsx scripts/verify-phase1.ts
+      - run: npm run build
+      - name: Match every production file to the tested build
+        working-directory: dist
+        run: |
+          set -eu -o pipefail
+          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
+          test "${actual%% *}" = "d22067b603fbf9225a30f5d33da2c8b351c59c505edb561155a49503010a5def"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publish-reviewed-artifact:
+    name: Publish the verified site
+    needs: reviewed-artifact
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - id: publish
+        uses: actions/deploy-pages@v5
+
   build:
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'c2982aeba58aea9b7f80eb4cc531f33757191e93'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
