@@ -123,10 +123,10 @@ const schemeCopy: Record<SchemeKey, { title: string; accent: string; summary: st
   hawk: {
     title: 'HAWK',
     accent: 'cyan',
-    summary: 'Integer-only Gaussian sampling over Z, no accept/reject inside the sampler, and the simplest constant-time structure of the three — withdrawn from NIST standardization in July 2026 after a key-recovery attack halved its security margin.',
+    summary: 'A fixed table walk samples Gaussian coefficients over Z. A signing attempt can still restart at the norm check. HAWK was withdrawn from NIST standardization in July 2026 after a key-recovery attack halved its security margin.',
     bullets: [
       'Hard problem: smLIP + omSVP',
-      'No floating point anywhere in the core path',
+      'The reference implementation signs and verifies with integer arithmetic. Key generation emulates IEEE-754 binary64, and the optimized AVX2 implementation uses floating-point operations.',
       'No accept/reject inside the sampler; signing restarts only on the norm bound',
       'Withdrawn from the NIST on-ramp, 29 July 2026',
       'July 2026: key recovery reduced to SVP in dimension n/2 + 1',
@@ -168,7 +168,7 @@ const compareRows: CompareRow[] = [
   { dimension: 'Hard problem', falcon: 'NTRU-SIS', mldsa: 'Module-LWE + SIS', hawk: 'module-LIP + omSVP' },
   { dimension: 'Signature size (NIST-I)', falcon: '666 B', mldsa: '2,420 B', hawk: '555 B' },
   { dimension: 'Public key (NIST-I)', falcon: '897 B', mldsa: '1,312 B', hawk: '1,024 B' },
-  { dimension: 'Core arithmetic', falcon: 'Floating-point reference; fixed-point alternatives', mldsa: 'Integer', hawk: 'Integer only' },
+  { dimension: 'Core arithmetic', falcon: 'Floating-point reference; fixed-point alternatives', mldsa: 'Integer', hawk: 'Integer reference signing and verification' },
   { dimension: 'Signing sampler', falcon: 'Precision-sensitive lattice Gaussian', mldsa: 'Uniform + rejection', hawk: 'Integer Gaussian over Z (CDT)' },
   { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (≈3–5 iterations)', hawk: 'Rare (norm bound only)' },
   { dimension: 'Rejection inside the sampler?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'Yes (that is the outer loop)', hawk: 'No (fixed table walk)' },
@@ -186,7 +186,7 @@ const glossary: GlossaryTerm[] = [
   { slug: 'discrete-gaussian', term: 'Discrete Gaussian', short: 'A bell-curve distribution sampled over the integers instead of the reals.', full: 'A discrete Gaussian assigns each integer k a probability proportional to exp(−k² / 2σ²). Lattice signatures need samples from this distribution so the signature leaks nothing about the secret basis. HAWK samples it over Z with fixed integer tables; Falcon samples a Gaussian over a lattice with carefully controlled numerical precision; reference implementations use floating point, and fixed-point alternatives exist.' },
   { slug: 'cdt', term: 'CDT', short: 'Cumulative Distribution Table — sample by comparing one random word to fixed thresholds.', full: 'A Cumulative Distribution Table stores the running probability thresholds of a distribution. To sample, you draw one uniform random word and count how many thresholds it falls under — that count is the magnitude. Because every draw runs the same fixed comparisons with no early exit, the operation is naturally constant-time.' },
   { slug: 'rejection-sampling', term: 'Rejection sampling', short: 'Draw a candidate, accept or retry — so the loop count (and timing) varies.', full: 'Rejection sampling proposes a candidate and accepts it with some probability, retrying otherwise. ML-DSA’s signing uses it as an outer loop and averages a few iterations, which makes signing time data-dependent. Falcon restarts too, in two places: its Sign (Falcon specification, Algorithm 10) wraps the sampler in a loop that retries while the candidate signature\'s norm exceeds the bound, and wraps that in a second loop that retries whenever the compressed signature does not fit the fixed signature length. Its SamplerZ rejects internally as well — the Falcon-style sampler raced in Exhibit 2 is a genuine `while (true)` accept/reject loop for exactly that reason. HAWK is the one design here whose sampler is a fixed table walk with no accept/reject at all; its signing still restarts if the resulting vector overshoots the length bound.' },
-  { slug: 'constant-time', term: 'Constant-time', short: 'Runs in the same time regardless of secret data, defeating timing attacks.', full: 'Constant-time code takes the same amount of time and the same memory-access pattern no matter what the secret inputs are, so an attacker measuring timing learns nothing. Floating-point math and data-dependent loops make this hard, which is why HAWK’s integer-only, loop-free signing path is attractive.' },
+  { slug: 'constant-time', term: 'Constant-time', short: 'Keeps control flow and memory access independent of secret data.', full: 'A constant-time implementation aims to keep timing independent of secret inputs. HAWK scans fixed tables when drawing a signing coefficient. That property of a draw does not establish a timing guarantee for a whole signature or a browser implementation.' },
   { slug: 'golomb-rice', term: 'Golomb-Rice', short: 'A compact code for small integers: a few low bits plus a unary tail.', full: 'Golomb-Rice coding splits each integer into low bits stored directly and high bits stored in unary. It is efficient when values are usually small, which is exactly the case for HAWK’s signature coefficients. This demo uses a real Golomb-Rice encoder to measure signature byte sizes.' },
   { slug: 'ntt', term: 'NTT', short: 'Number Theoretic Transform: a fast integer convolution, the integer cousin of the FFT.', full: 'The Number Theoretic Transform multiplies polynomials quickly using modular arithmetic instead of floating-point roots of unity. Production HAWK uses it to make signing fast; this educational build uses slower schoolbook multiplication for clarity, which is why production HAWK is much faster than the JS here.' },
   { slug: 'fips', term: 'FIPS 204 / 206', short: 'NIST standards: 204 is ML-DSA (final); 206 will be Falcon (FN-DSA, in progress).', full: 'FIPS 204 standardized ML-DSA in 2024 and is production-ready today. FIPS 206 will standardize Falcon as FN-DSA and is still being finalized. HAWK is not in any FIPS draft and never will be: NIST IR 8610 advanced it to Round 3 in 2026, and its designers withdrew it on 29 July 2026 after the key-recovery attack. NIST lists it as withdrawn.' },
@@ -199,15 +199,15 @@ type QuizQuestion = { id: string; prompt: string; options: string[]; correct: nu
 const quizQuestions: QuizQuestion[] = [
   {
     id: 'q-constant-time',
-    prompt: 'What is the main reason HAWK’s signing path is easier to make constant-time than Falcon’s?',
+    prompt: 'Which property gives a HAWK signing coefficient draw a fixed amount of table work?',
     options: [
-      'It uses no floating-point arithmetic and no data-dependent rejection loop.',
+      'It scans fixed integer tables without retrying the draw.',
       'It uses a faster hash function.',
       'It produces larger signatures, which are harder to attack.',
       'It runs entirely on the GPU.',
     ],
     correct: 0,
-    explain: 'HAWK samples integers from fixed tables and never branches on secret data, so there is no float rounding or variable loop count for a timing attacker to measure.',
+    explain: 'The sampler makes a fixed set of comparisons for each draw. A separate norm check can cause the signer to start another signing attempt.',
   },
   {
     id: 'q-mldsa-variance',
@@ -679,7 +679,7 @@ function signingMarkup(): string {
       </article>
     </section>
 
-    <p class="mini-note">The benchmark numbers above are honest wall-clock measurements in this browser. They are not production HAWK / Falcon / ML-DSA timings. The point is the <em>shape</em>: HAWK has no rejection loop so its stdev is dominated by JS jitter, ML-DSA's stdev is dominated by its accept/reject distribution, and Falcon's cost is dominated by transcendentals on the critical path.</p>
+    <p class="mini-note">The benchmark numbers above are honest wall-clock measurements in this browser. They are not production HAWK / Falcon / ML-DSA timings. The point is the <em>shape</em>: these measurements include JavaScript runtime variation. The HAWK coefficient sampler uses a fixed table scan, while a whole signing attempt can restart at the norm check.</p>
 
     <div class="signing-log" tabindex="-1">
       <div>
@@ -1828,7 +1828,7 @@ function render(): void {
           </aside>
           <aside class="cl-hero-why" aria-label="Why it matters">
             <span class="cl-hero-why-label">WHY IT MATTERS</span>
-            <p class="cl-hero-why-text">This lab now teaches a scheme that lost. HAWK's integer-only, no-rejection-loop signing is still the cleanest constant-time story in lattice signatures — and it was withdrawn anyway, because the hardness assumption underneath it moved. That gap is the lesson: an implementation can be beautiful and the mathematics under it can still give way.</p>
+            <p class="cl-hero-why-text">HAWK draws each signing coefficient with a fixed table scan. A whole signature can require another attempt if the norm check fails. The implementation choices and the mathematical assumption behind the scheme answer different security questions.</p>
           </aside>
         </div>
       </header>
@@ -1892,7 +1892,7 @@ function render(): void {
           </article>
           <article>
             <span>Signing posture</span>
-            <strong>Falcon: precision-sensitive sampling | ML-DSA: rejection loop | HAWK: single integer pass</strong>
+            <strong>Falcon: precision-sensitive sampling | ML-DSA: rejection loop | HAWK: fixed coefficient draws, possible signing restart</strong>
           </article>
           <article>
             <span>Constant-time posture</span>
