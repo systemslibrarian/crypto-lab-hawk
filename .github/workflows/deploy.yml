@@ -17,7 +17,7 @@ concurrency:
 jobs:
   reviewed-artifact:
     name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '77452f1a07d6291b5926e2da815a314573a263a2'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'e1ac5dc27a609d8f8d161104881a1531139169b2'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -29,13 +29,12 @@ jobs:
       - name: Require the reviewed revision and exact correction
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "77452f1a07d6291b5926e2da815a314573a263a2"
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude).github/workflows/ci.yml' ':(exclude)README.md' ':(exclude)index.html' ':(exclude)src/main.ts'
+          test "$(git rev-parse HEAD^)" = "e1ac5dc27a609d8f8d161104881a1531139169b2"
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude).github/workflows/ci.yml' ':(exclude)README.md' ':(exclude)src/main.ts'
           sha256sum -c <<'SHA256'
-          1514d7590f9b31d7f99fe2f2092d0ceb596c247e4cf4f1b18ec96940675c67a5  .github/workflows/ci.yml
-          7f9268fe5637ca9308ed9656403d5ad79c10d38e4da35702ab36eb8a315e70e1  README.md
-          ea27e680da5a0c98de7e1581af161f636d21cac233297bad9049384d20f2d665  index.html
-          508677b06fb708b1976bbd65d6b410fea656c949a935cc01da126c61b273bd8e  src/main.ts
+          7620c23cebcb9e29ae2ba4c062273af63ccd9f317085067173a94b1491eeb32f  .github/workflows/ci.yml
+          94b269447f83d2fe844288dea1d13913fba3f00007304e244694809b25be84d3  README.md
+          92b3ea6ea74600a0c0e6717bbace9bf1907fdca513c091f38350ead9fa09d092  src/main.ts
           SHA256
       - uses: actions/setup-node@v7
         with:
@@ -51,7 +50,7 @@ jobs:
         run: |
           set -eu -o pipefail
           actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "185ae9ba4de764fe6556ba33703aac9b74c2445cd35dc6483f65f470d0382b0e"
+          test "${actual%% *}" = "b3beeced7387ea6d004f95353cbb62c61cf324e50a5cbf840c95355e38cc4a04"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -71,7 +70,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   build:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '77452f1a07d6291b5926e2da815a314573a263a2'
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'e1ac5dc27a609d8f8d161104881a1531139169b2'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -123,7 +123,7 @@ const schemeCopy: Record<SchemeKey, { title: string; accent: string; summary: st
   hawk: {
     title: 'HAWK',
     accent: 'cyan',
-    summary: 'A fixed table walk samples Gaussian coefficients over Z. A signing attempt can still restart at the norm check. HAWK was withdrawn from NIST standardization in July 2026 after a key-recovery attack halved its security margin.',
+    summary: 'A fixed table walk samples Gaussian coefficients over Z. A signing attempt can still restart at the norm check. HAWK was withdrawn from NIST standardization in July 2026 after a key-recovery result lowered its estimated security.',
     bullets: [
       'Hard problem: smLIP + omSVP',
       'The reference implementation signs and verifies with integer arithmetic. Key generation emulates IEEE-754 binary64, and the optimized AVX2 implementation uses floating-point operations.',
@@ -172,7 +172,7 @@ const compareRows: CompareRow[] = [
   { dimension: 'Signing sampler', falcon: 'Precision-sensitive lattice Gaussian', mldsa: 'Uniform + rejection', hawk: 'Integer Gaussian over Z (CDT)' },
   { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (≈3–5 iterations)', hawk: 'Rare (norm bound only)' },
   { dimension: 'Rejection inside the sampler?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'Yes (that is the outer loop)', hawk: 'No (fixed table walk)' },
-  { dimension: 'Constant-time posture', falcon: 'Hard to achieve', mldsa: 'Mixed', hawk: 'Designed in' },
+  { dimension: 'Constant-time posture', falcon: 'Hard to achieve', mldsa: 'Mixed', hawk: 'Fixed sampler traversal' },
   { dimension: 'Standardization', falcon: 'FIPS 206 (in progress)', mldsa: 'FIPS 204 (standard)', hawk: 'Withdrawn (July 2026)' },
   { dimension: 'Best 2026 key-recovery result', falcon: 'No comparable result', mldsa: 'No comparable result', hawk: 'HAWK-512: 2¹⁵⁰ → ≤2¹⁰⁸ gates' },
 ];
@@ -180,11 +180,11 @@ const compareRows: CompareRow[] = [
 const glossary: GlossaryTerm[] = [
   { slug: 'lattice', term: 'Lattice', short: 'A regular grid of points spanned by integer combinations of basis vectors.', full: 'A lattice is the set of all integer combinations of a set of basis vectors. The same lattice can be described by many different bases — some short and almost-orthogonal, some long and skewed. Lattice cryptography hides secrets in the gap between an easy (short) basis and a hard (long) one.' },
   { slug: 'module-lip', term: 'module-LIP', short: 'Lattice Isomorphism Problem over a module: given two equivalent Hermitian forms, find the unimodular matrix that relates them.', full: 'The Lattice Isomorphism Problem asks: given two lattices that are isomorphic — isometric, that is: the same lattice up to a distance-preserving map, rather than two descriptions of one point set — find the isometry between them. Relating two bases of a single lattice is not the problem; that change of basis is a linear-algebra calculation. HAWK v1.1 states its version in §6.6, Definition 7: given a Hermitian form Q and any Q′ in the same equivalence class, find a unimodular U over the ring of integers with Q′ = U*QU. HAWK\'s public key is the Gram matrix Q = B*B of a secret short basis B, so recovering B from Q is exactly an instance of that — which in practice means producing a short basis where only the public form is known. HAWK works over a module (a structured, ring-based lattice), so its assumption is "module-LIP." This is what makes HAWK signatures unforgeable without the secret short basis. In July 2026 Straznickas and Weis showed that HAWK’s particular module-LIP instance is easier than the designers budgeted for — see Galois automorphism.' },
-  { slug: 'automorphism', term: 'Galois automorphism (τ)', short: 'A symmetry of the number field that HAWK’s public key turns out to expose — the basis of the 2026 attack.', full: 'HAWK works over the cyclotomic field Q(ζ) for a power-of-two root of unity ζ. That field has symmetries (Galois automorphisms) that permute its elements while preserving arithmetic. Every prior module-LIP attack used only one of them, complex conjugation. Straznickas and Weis used a second, τ: ζ ↦ −ζ, and showed that the public Gram matrix Q alone pins down the τ-cocycle V = B⁻¹τ(B) as the shortest vector of a publicly computable lattice of rank n. That lattice is near-hypercubic, so a known reduction finds V with shortest-vector calls in dimension n/2 + 1 instead of the full-rank search HAWK’s parameters were sized against — halving the attack dimension and, with it, roughly halving the effective key strength.' },
+  { slug: 'automorphism', term: 'Galois automorphism (τ)', short: 'A symmetry of the number field that HAWK’s public key turns out to expose — the basis of the 2026 attack.', full: 'HAWK works over the cyclotomic field Q(ζ) for a power-of-two root of unity ζ. That field has symmetries (Galois automorphisms) that permute its elements while preserving arithmetic. Every prior module-LIP attack used only one of them, complex conjugation. Straznickas and Weis used a second, τ: ζ ↦ −ζ, and showed that the public Gram matrix Q alone pins down the τ-cocycle V = B⁻¹τ(B) as the shortest vector of a publicly computable lattice of rank n. That lattice is near-hypercubic, so a known reduction finds V with shortest-vector calls in dimension n/2 + 1 instead of the full-rank search HAWK’s parameters were sized against — reducing the dimension of the underlying search. The dimension and the estimated work factor measure different things.' },
   { slug: 'omsvp', term: 'omSVP', short: 'One-more Short Vector Problem — HAWK’s second supporting assumption.', full: 'The one-more Short Vector Problem (omSVP) is the assumption that, even after seeing many HAWK signatures, an attacker cannot produce one more short lattice vector of the kind a valid signature reveals. It backs HAWK’s unforgeability alongside module-LIP.' },
   { slug: 'ntru', term: 'NTRU', short: 'A ring-based lattice family; Falcon’s keys solve an NTRU equation.', full: 'NTRU is a family of lattice problems built over polynomial rings. Falcon’s key generation must solve the NTRU equation f·G − g·F = q, which can fail for a sampled basis and force a retry. HAWK reuses NTRU-style structure but leans on the Lattice Isomorphism Problem for its security.' },
   { slug: 'discrete-gaussian', term: 'Discrete Gaussian', short: 'A bell-curve distribution sampled over the integers instead of the reals.', full: 'A discrete Gaussian assigns each integer k a probability proportional to exp(−k² / 2σ²). Lattice signatures need samples from this distribution so the signature leaks nothing about the secret basis. HAWK samples it over Z with fixed integer tables; Falcon samples a Gaussian over a lattice with carefully controlled numerical precision; reference implementations use floating point, and fixed-point alternatives exist.' },
-  { slug: 'cdt', term: 'CDT', short: 'Cumulative Distribution Table — sample by comparing one random word to fixed thresholds.', full: 'A Cumulative Distribution Table stores the running probability thresholds of a distribution. To sample, you draw one uniform random word and count how many thresholds it falls under — that count is the magnitude. Because every draw runs the same fixed comparisons with no early exit, the operation is naturally constant-time.' },
+  { slug: 'cdt', term: 'CDT', short: 'Cumulative Distribution Table — sample by comparing one random word to fixed thresholds.', full: 'A Cumulative Distribution Table stores the running probability thresholds of a distribution. To sample, you draw one uniform random word and count how many thresholds it falls under — that count is the magnitude. The fixed table traversal avoids timing differences from early exit. Overall timing and physical leakage still depend on the implementation.' },
   { slug: 'rejection-sampling', term: 'Rejection sampling', short: 'Draw a candidate, accept or retry — so the loop count (and timing) varies.', full: 'Rejection sampling proposes a candidate and accepts it with some probability, retrying otherwise. ML-DSA’s signing uses it as an outer loop and averages a few iterations, which makes signing time data-dependent. Falcon restarts too, in two places: its Sign (Falcon specification, Algorithm 10) wraps the sampler in a loop that retries while the candidate signature\'s norm exceeds the bound, and wraps that in a second loop that retries whenever the compressed signature does not fit the fixed signature length. Its SamplerZ rejects internally as well — the Falcon-style sampler raced in Exhibit 2 is a genuine `while (true)` accept/reject loop for exactly that reason. HAWK is the one design here whose sampler is a fixed table walk with no accept/reject at all; its signing still restarts if the resulting vector overshoots the length bound.' },
   { slug: 'constant-time', term: 'Constant-time', short: 'Keeps control flow and memory access independent of secret data.', full: 'A constant-time implementation aims to keep timing independent of secret inputs. HAWK scans fixed tables when drawing a signing coefficient. That property of a draw does not establish a timing guarantee for a whole signature or a browser implementation.' },
   { slug: 'golomb-rice', term: 'Golomb-Rice', short: 'A compact code for small integers: a few low bits plus a unary tail.', full: 'Golomb-Rice coding splits each integer into low bits stored directly and high bits stored in unary. It is efficient when values are usually small, which is exactly the case for HAWK’s signature coefficients. This demo uses a real Golomb-Rice encoder to measure signature byte sizes.' },
@@ -332,7 +332,7 @@ const state: {
   message: localStorage.getItem('hawk-message') ?? 'Release firmware v2.3.1 on 2026-04-19',
   theme: (document.documentElement.getAttribute('data-theme') as 'dark' | 'light' | null) ?? 'dark',
   statusMessage: null,
-  liveMessage: 'HAWK demo loaded. Educational build only. HAWK was withdrawn from NIST standardization on 29 July 2026 after a key-recovery attack halved its security margin — see Exhibit 1.5.',
+  liveMessage: 'HAWK demo loaded. Educational build only. HAWK was withdrawn from NIST standardization on 29 July 2026 after a key-recovery result lowered its estimated security — see Exhibit 1.5.',
   pendingFocusSelector: null,
   cdt: null,
   cdtSamples: [],
@@ -1822,7 +1822,7 @@ function render(): void {
             <span class="withdrawn-flag">WITHDRAWN</span>
             <p>
               The HAWK team withdrew HAWK from NIST's post-quantum signature process on
-              <strong>29 July 2026</strong>, one day after a key-recovery attack halved its security margin.
+              <strong>29 July 2026</strong>, one day after a key-recovery result lowered its estimated security.
               NIST lists it as withdrawn. <a href="#cryptanalysis-2026">What happened →</a>
             </p>
           </aside>
@@ -1981,10 +1981,18 @@ no transcendental functions anywhere</pre>
 
       ${transparencyMarkup()}
 
+      <section class="exhibit" id="sampler-leakage-limits" aria-labelledby="sampler-leakage-title">
+        <div class="section-heading">
+          <h2 id="sampler-leakage-title">A fixed table walk can still leak power</h2>
+          <p>Traversing every table entry avoids timing differences from early exit. Intermediate values can still affect power consumption or electromagnetic emissions. <a href="https://opencryptology.org/2024/1248">An analysis of HAWK’s sampler</a> found exploitable power leakage on an unprotected device under favorable laboratory conditions. Implementation-specific changes reduced observed leakage in their setting. Physical resistance requires a validated countermeasure and testing on the target device.</p>
+        </div>
+      </section>
+
       <section class="exhibit roadmap" id="exhibit-roadmap" aria-labelledby="exhibit-four-title">
         <div class="section-heading">
           <span class="eyebrow">Exhibit 4</span>
           <h2 id="exhibit-four-title">Standardization Roadmap</h2>
+          <p>Before withdrawal, the concrete parameter estimates relied on heuristic analysis and lattice experiments. The formal reductions addressed different security questions.</p>
           <p>Four years from proposal to withdrawal. The point of this lab is to understand the design and why it did not survive, not to imply deployment approval.</p>
         </div>
         <div class="timeline">

@@ -2,7 +2,7 @@
 
 ## What It Is
 
-Browser-based educational demo of HAWK, the post-quantum signature scheme by Léo Ducas, Eamonn W. Postlethwaite, Ludo N. Pulles, and Wessel van Woerden. HAWK was the last lattice-based scheme standing in NIST's Additional Digital Signatures process — advanced to Round 2 by NIST IR 8528 (October 2024) and to Round 3 by NIST IR 8610 (2026) — until its designers **withdrew it on 29 July 2026**, one day after a key-recovery attack halved its security margin. This repo covers the structural reasons HAWK was interesting: integer-only reference signing and verification, discrete Gaussian sampling over Z through fixed lookup tables, no accept/reject loop inside the sampler, and a cleaner constant-time story than Falcon — and then why none of that saved it.
+Browser-based educational demo of HAWK, the post-quantum signature scheme by Léo Ducas, Eamonn W. Postlethwaite, Ludo N. Pulles, and Wessel van Woerden. HAWK was the last lattice-based scheme standing in NIST's Additional Digital Signatures process — advanced to Round 2 by NIST IR 8528 (October 2024) and to Round 3 by NIST IR 8610 (2026) — until its designers **withdrew it on 29 July 2026**, one day after a key-recovery result lowered its estimated security. This repo covers the structural reasons HAWK was interesting: integer-only reference signing and verification, discrete Gaussian sampling over Z through fixed lookup tables, no accept/reject loop inside the sampler, and a cleaner constant-time story than Falcon — and then why none of that saved it.
 
 > **HAWK is withdrawn.** On 28 July 2026 Straznickas and Weis published an unconditional reduction from HAWK-*n* key recovery to SVP in dimension *n*/2 + 1, dropping HAWK-512 from 2¹⁵⁰ to ≤2¹⁰⁸ gates and recovering real HAWK-256 keys end to end. On 29 July the HAWK team withdrew the scheme on the NIST pqc-forum, judging that doubling parameters or moving to higher-rank modules would leave it uncompetitive. NIST lists it as withdrawn. See [Security status](#security-status-the-july-2026-key-recovery-attack) below — and note the lab now *runs* that attack. Nothing deployed is affected; Falcon and ML-DSA are untouched.
 
@@ -145,7 +145,7 @@ The lab opens with a five-step guided path, then six exhibits: the three lattice
 - HAWK's published parameter sets no longer deliver the security they claim. HAWK-512 drops from 2¹⁵⁰ to ≤2¹⁰⁸ gates. Treat every parameter and size figure in this lab as describing HAWK v1.1 as specified, not as a current security estimate.
 - This code is educational, not byte-exact reference code. The parameter handling and verification structure are simplified to make the design legible in a browser demo.
 - Cryptanalysis is ongoing and just proved the point. Security estimates, implementation guidance, and even parameter choices may still change again — the open question the attack's authors leave is whether the same rank-4 module structure admits a solver below dimension n/2.
-- HAWK's masking story is still an active research topic even though its constant-time shape is cleaner than Falcon's.
+- Fixed table traversal avoids early-exit timing differences. Power and electromagnetic leakage require separate evaluation and validated countermeasures on the target device.
 - Key generation can fail in real HAWK because the NTRU equation may not solve for a sampled basis. This demo preserves that retry story in educational form.
 - Signature restart is rare in HAWK and modeled here as a rare event, but the full reference implementation details are more nuanced than this browser version.
 
