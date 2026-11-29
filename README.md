@@ -160,7 +160,7 @@ As of August 2026, the most practical deployment guidance is:
 - Small-signature deployments today: Falcon only with serious implementation caution — and note that the HAWK attack does not transfer to it
 - FHE or MPC oriented signature research: HAWK's integer-only structure is still one of the most interesting designs to watch, since the attack targets its ring rather than its arithmetic
 
-If HAWK is eventually standardized — with larger parameters, a different conductor, or both — it could still change how teams think about compact lattice signatures on constrained or side-channel-sensitive platforms. If it is not selected, it will have influenced the direction of future post-Falcon designs anyway, and it will stand as a well-documented case of an assumption weakening years after the design looked settled.
+HAWK’s fixed-table sampler and compact-signature design remain useful topics for future lattice-signature research. HAWK was withdrawn from NIST consideration in July 2026. A successor would need its own security analysis.
 
 ## How to Run Locally
 

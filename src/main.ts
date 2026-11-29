@@ -1814,8 +1814,8 @@ function render(): void {
       <header class="cl-hero">
         <div class="cl-hero-main">
           <h1 class="cl-hero-title" id="hero-title">HAWK</h1>
-          <p class="cl-hero-sub">Integer-only lattice signatures · module-LIP · withdrawn from NIST PQ, July 2026</p>
-          <p class="cl-hero-desc">Sign and verify with HAWK in the browser while you watch its discrete Gaussian CDT sampler walk, the short-vs-bad basis behind module-LIP, and a live speed comparison against Falcon and ML-DSA.</p>
+          <p class="cl-hero-sub">Lattice-signature design case study · withdrawn from NIST PQ, July 2026</p>
+          <p class="cl-hero-desc">Explore HAWK’s verification identity in a classroom model and compare its sampler design with Falcon and ML-DSA. Reference HAWK signing and verification use integer arithmetic. Reference key generation emulates binary64, and the original optimized AVX2 implementation uses floating point.</p>
         </div>
         <div class="cl-hero-side">
           <aside class="cl-hero-withdrawn" role="note" aria-label="Standardization status">
@@ -1877,7 +1877,7 @@ function render(): void {
           </button>
           <button class="scheme-card accent-cyan ${state.selectedScheme === 'hawk' ? 'active' : ''}" type="button" role="radio" tabindex="${state.selectedScheme === 'hawk' ? '0' : '-1'}" data-scheme="hawk" aria-checked="${state.selectedScheme === 'hawk'}" aria-describedby="scheme-detail-panel">
             <h3>HAWK</h3>
-            <p>Integer-only Gaussian sampling over Z with no rejection loop.</p>
+            <p>Fixed table walk for each integer sample. A whole signing attempt can restart at the norm check.</p>
             <ul>
               <li>smLIP + omSVP</li>
               <li>Withdrawn from NIST, July 2026</li>
