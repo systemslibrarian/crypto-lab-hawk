@@ -127,7 +127,13 @@ export async function boot(page: Page, theme: 'dark' | 'light'): Promise<void> {
 
   // The lab is injected by JS. Assert the structure every scan relies on is
   // really there, so no scan can pass over a shell.
-  await expect(page.locator('#app section.exhibit')).toHaveCount(8);
+  // Nine since the leakage scope note landed: a fixed table walk still has a
+  // power signature, so that exhibit is named here as well as counted. A bare
+  // total reported only "8 vs 9" and took both WCAG runs down with it.
+  await expect(page.locator('#app section.exhibit')).toHaveCount(9);
+  await expect(
+    page.locator('#app section.exhibit', { hasText: 'A fixed table walk can still leak power' }),
+  ).toHaveCount(1);
   await expect(page.locator('[data-action="run-signing"]')).toBeVisible();
   await expect(page.locator('.glossary-entry')).not.toHaveCount(0);
 
