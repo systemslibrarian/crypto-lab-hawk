@@ -15,62 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reviewed-artifact:
-    name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'e1ac5dc27a609d8f8d161104881a1531139169b2'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Require the reviewed revision and exact correction
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "e1ac5dc27a609d8f8d161104881a1531139169b2"
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude).github/workflows/ci.yml' ':(exclude)README.md' ':(exclude)src/main.ts'
-          sha256sum -c <<'SHA256'
-          7620c23cebcb9e29ae2ba4c062273af63ccd9f317085067173a94b1491eeb32f  .github/workflows/ci.yml
-          94b269447f83d2fe844288dea1d13913fba3f00007304e244694809b25be84d3  README.md
-          92b3ea6ea74600a0c0e6717bbace9bf1907fdca513c091f38350ead9fa09d092  src/main.ts
-          SHA256
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run the correction checks
-        run: |
-          node --import tsx scripts/verify-phase1.ts
-      - run: npm run build
-      - name: Match every production file to the tested build
-        working-directory: dist
-        run: |
-          set -eu -o pipefail
-          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "b3beeced7387ea6d004f95353cbb62c61cf324e50a5cbf840c95355e38cc4a04"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  publish-reviewed-artifact:
-    name: Publish the verified site
-    needs: reviewed-artifact
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - id: publish
-        uses: actions/deploy-pages@v5
-
   build:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'e1ac5dc27a609d8f8d161104881a1531139169b2'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

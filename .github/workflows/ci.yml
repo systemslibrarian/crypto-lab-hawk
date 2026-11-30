@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   verify:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'e1ac5dc27a609d8f8d161104881a1531139169b2'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
