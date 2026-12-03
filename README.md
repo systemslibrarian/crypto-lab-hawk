@@ -146,6 +146,10 @@ The lab opens with a five-step guided path, then six exhibits: the three lattice
 - This code is educational, not byte-exact reference code. The parameter handling and verification structure are simplified to make the design legible in a browser demo.
 - Cryptanalysis is ongoing and just proved the point. Security estimates, implementation guidance, and even parameter choices may still change again — the open question the attack's authors leave is whether the same rank-4 module structure admits a solver below dimension n/2.
 - Fixed table traversal avoids early-exit timing differences. Power and electromagnetic leakage require separate evaluation and validated countermeasures on the target device.
+  [Chi, Lee and Lee’s HAWK-1024 preprint](https://doi.org/10.1145/3830454.3846757)
+  reports measurements on one fixed key and separate controlled tests with many generated keys.
+  Its noisy-sign trials use simulated independent errors. Real measurement errors may be
+  correlated or biased, so those trials do not measure physical robustness.
 - Key generation can fail in real HAWK because the NTRU equation may not solve for a sampled basis. This demo preserves that retry story in educational form.
 - Signature restart is rare in HAWK and modeled here as a rare event, but the full reference implementation details are more nuanced than this browser version.
 

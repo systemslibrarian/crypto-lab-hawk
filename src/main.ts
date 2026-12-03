@@ -1991,6 +1991,10 @@ no transcendental functions anywhere</pre>
         <div class="section-heading">
           <h2 id="sampler-leakage-title">A fixed table walk can still leak power</h2>
           <p>Traversing every table entry avoids timing differences from early exit. Intermediate values can still affect power consumption or electromagnetic emissions. <a href="https://opencryptology.org/2024/1248">An analysis of HAWK’s sampler</a> found exploitable power leakage on an unprotected device under favorable laboratory conditions. Implementation-specific changes reduced observed leakage in their setting. Physical resistance requires a validated countermeasure and testing on the target device.</p>
+          <p id="sampler-study-scope"><a href="https://doi.org/10.1145/3830454.3846757">Chi, Lee and Lee’s HAWK-1024 preprint</a>
+          reports measurements on one fixed key. The authors separately tested many generated keys using supplied sampler information
+          and simulated independent sign errors. The simulated error rates describe their test model. Real measurement errors
+          may be correlated or biased, so physical resistance still needs target-device evidence.</p>
         </div>
       </section>
 
