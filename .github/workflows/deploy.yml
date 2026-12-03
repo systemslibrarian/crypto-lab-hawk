@@ -20,27 +20,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-
-      - name: Check the authorized HAWK teaching revision
-        id: lesson-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ||
-                "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
-            exit 0
-          fi
-          test "$(git rev-parse HEAD^)" = '9342aa1cc694f85f8d4159f8870ebb1076a6985e' || exit 0
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'ad6c9275ec50e86c18f7b372dfb277d30d7f92bfc10d475f8ddfee69243fbb09'
-          echo 'approved=true' >> "$GITHUB_OUTPUT"
-
 
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ steps.lesson-publication.outputs.approved == 'true' && '24' || '20' }}
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
@@ -50,32 +34,13 @@ jobs:
         run: npm run build
 
       - name: Verify crypto round-trips before publishing
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm test
 
       - name: Install Playwright browser
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Accessibility gate (axe-core, WCAG A/AA)
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:a11y
-
-      - name: Verify ordinary polynomial arithmetic and the exact branded lesson
-        if: steps.lesson-publication.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/verify-phase1.ts
-          grep -Fq 'reports measurements on one fixed key' dist/assets/*.js
-          grep -Fq 'simulated independent sign errors' dist/assets/*.js
-          grep -Fq 'may be correlated or biased' dist/assets/*.js
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ff018a4a5d60d7afbf6410a61fe4b5a9190609d3d1d17ac187c824a56e66a0d2  dist/assets/index-BsR7I8Jh.css
-          be395f30cade7901d13e7fee00eac0757b4337e4a97422a5ee48f23681443043  dist/assets/index-CJn1aiDF.js
-          20ca8c70e3254f403bf3e03869d88927b14178c992ac4240b81b3b726b414b56  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
