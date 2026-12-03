@@ -20,18 +20,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Confirm the single HAWK teaching release
-        id: geometry-release
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && \
-             [[ "$(git rev-parse HEAD^)" == '6ff9ed53579a455e41f9af36969894c0437d4dda' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = '957fde25648e269fd598d2500b4253b058c7ef260cfae47f884d7165b6cfcff5'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -46,37 +34,14 @@ jobs:
         run: npm run build
 
       - name: Verify crypto round-trips before publishing
-        if: steps.geometry-release.outputs.approved != 'true'
         run: npm test
 
       - name: Install Playwright browser
-        if: steps.geometry-release.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
 
-      - name: Ordinary polynomial arithmetic
-        if: steps.geometry-release.outputs.approved == 'true'
-        run: node --import tsx scripts/verify-phase1.ts
-      - name: Install Chromium for the reviewed geometry
-        if: steps.geometry-release.outputs.approved == 'true'
-        run: npx playwright install chromium
-      - name: Verify benign geometry controls and focused axe
-        if: steps.geometry-release.outputs.approved == 'true'
-        run: npm run test:a11y -- lip-rounding.spec.ts --workers=1 --retries=0
       - name: Accessibility gate (axe-core, WCAG A/AA)
-        if: steps.geometry-release.outputs.approved != 'true'
         run: npm run test:a11y
 
-      - name: Verify exact reviewed build checksums
-        if: steps.geometry-release.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ff018a4a5d60d7afbf6410a61fe4b5a9190609d3d1d17ac187c824a56e66a0d2  dist/assets/index-BsR7I8Jh.css
-          c30009ef596e627bed95aa6465a284d9fb65b297ed57e244db26e119b4123757  dist/assets/index-DLkI4jNp.js
-          78d0df46bc6df79fce6b9e199612a44532a9a2235b6591e163d12332aeee6479  dist/index.html
-          SHA256
-          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:
