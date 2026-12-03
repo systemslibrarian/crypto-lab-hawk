@@ -64,7 +64,7 @@ On 28 July 2026, Zygimantas Straznickas and Stephen A. Weis (Anthropic) publishe
 
 **What the attack uses.** HAWK's public key is the Gram matrix Q = B\*B of a secret short basis B over the power-of-two cyclotomic field Q(ζ). That field has three order-2 Galois involutions; every prior module-LIP attack worked only with complex conjugation. The new attack uses a second one, τ: ζ ↦ −ζ, and shows that Q *by itself* cuts out a publicly computable lattice of rank n whose shortest vector is the τ-cocycle V = B⁻¹τ(B). That lattice is near-hypercubic — isometric up to scale to Z^(n/2+1) ⊕ √2·Z^(n/2−1) — so Ducas's block reduction returns V with SVP-oracle calls in dimension n/2 + 1, and the van Gent–Pulles descent turns V back into a basis that signs.
 
-The theoretical possibility was already known: prior work proved that an efficiently findable nontrivial automorphism of the key lattice would break the scheme. What was missing, and what this paper supplies, is that HAWK's own lattice contains one.
+Van Gent and Pulles gave a conditional reduction. It assumed a nontrivial automorphism of the key lattice was supplied, and its concrete lattice-reduction cost relied on standard heuristics. The July result establishes an unconditional reduction to exact shortest-vector calls using the public key as its starting point. The cost of those calls still matters.
 
 **What it costs.** In the AGPS20 gate model the specification itself uses:
 
@@ -196,7 +196,7 @@ npm run dev
 - The disclosure and the HAWK team's withdrawal, NIST pqc-forum, 28–29 July 2026 — [thread](https://groups.google.com/a/list.nist.gov/g/pqc-forum/c/2r2u6SbHun4)
 - Attack implementation and lemma-verification scripts: [anthropics/cryptography-research-demo](https://github.com/anthropics/cryptography-research-demo)
 - Ducas, *Provable lattice reduction of Zⁿ with blocksize n/2*, Des. Codes Cryptogr. 92(4), 2024 — the block reduction the attack runs
-- van Gent and Pulles, 2025 — the automorphism descent that recovers the key from the cocycle
+- van Gent and Pulles, [*HAWK: Having Automorphisms Weakens Key*](https://csrc.nist.gov/csrc/media/events/2025/sixth-pqc-standardization-conference/hawk%20-%20having%20automorphisms%20weakens%20key.pdf#page=2), 2025 — Theorem 1 and §6 explain the condition and the role of heuristics
 - Press coverage: [Ars Technica](https://arstechnica.com/security/2026/07/mythos-uncovers-crypto-weaknesses-that-went-unknown-for-years/) · [CyberScoop](https://cyberscoop.com/anthropic-claude-mythos-encryption-flaws-hawk-aes-pqc/)
 
 ### Related: Polar-KEM (NGCC round one, 2026)

@@ -39,4 +39,15 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
   const axe = await new AxeBuilder({ page }).include('.lip-shell')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(axe.violations).toEqual([]);
+
+  const history = page.locator('#cryptanalysis-2026');
+  await expect(history).toContainText('assumed a nontrivial automorphism was supplied');
+  await expect(history).toContainText('cost relied on standard heuristics');
+  await expect(history).toContainText('July reduction is unconditional');
+  await expect(history.getByRole('link', { name: /Van Gent and Pulles/ })).toHaveAttribute(
+    'href', /^https:\/\/csrc\.nist\.gov\/.*#page=2$/,
+  );
+  const historyAxe = await new AxeBuilder({ page }).include('#cryptanalysis-2026')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(historyAxe.violations).toEqual([]);
 });

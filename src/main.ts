@@ -1135,8 +1135,13 @@ function cryptanalysisMarkup(): string {
         lattice whose shortest vector is the τ-cocycle V = B⁻¹τ(B). That lattice is near-hypercubic
         (isometric up to scale to Z<sup>n/2+1</sup> ⊕ √2 Z<sup>n/2−1</sup>), so Ducas's block reduction finds
         V with shortest-vector calls in dimension n/2 + 1, and the van Gent–Pulles descent turns V back into
-        a basis that signs. Prior work had proved such an automorphism <em>would</em> break the scheme; what
-        was missing was a demonstration that HAWK's own lattice contains one. It does.
+        a basis that signs.
+      </p>
+      <p>
+        <a href="https://csrc.nist.gov/csrc/media/events/2025/sixth-pqc-standardization-conference/hawk%20-%20having%20automorphisms%20weakens%20key.pdf#page=2">Van Gent and Pulles (Theorem 1 and §6)</a>
+        gave a conditional reduction that assumed a nontrivial automorphism was supplied. Its concrete
+        lattice-reduction cost relied on standard heuristics. The July reduction is unconditional and
+        starts from the public key. It still depends on the cost of solving exact shortest-vector problems.
       </p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Key-recovery cost table (scroll horizontally to see all columns)">
         <table class="cryptanalysis-table">
