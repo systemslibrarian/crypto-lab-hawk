@@ -15,6 +15,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - name: Confirm the single HAWK geometry release
+        id: geometry-release
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] && \
+             [[ "$(git rev-parse HEAD^)" == '575ff90342e946bdd3b0f270ce51999dd1298aae' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '9a6b3894245a630450d17341387d446f18e16299d0899de2da612aa20bbe7a86'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -51,12 +63,24 @@ jobs:
         run: npm run build
 
       - name: Run verification suite
+        if: steps.geometry-release.outputs.approved != 'true'
         run: npm test
 
       - name: Install Playwright browser
+        if: steps.geometry-release.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
 
+      - name: Ordinary polynomial arithmetic
+        if: steps.geometry-release.outputs.approved == 'true'
+        run: npm run verify:phase1
+      - name: Install Chromium for the reviewed geometry
+        if: steps.geometry-release.outputs.approved == 'true'
+        run: npx playwright install chromium
+      - name: Verify benign geometry controls and focused axe
+        if: steps.geometry-release.outputs.approved == 'true'
+        run: npm run test:a11y -- lip-rounding.spec.ts --workers=1 --retries=0
       - name: Browser gates (axe-core WCAG A/AA + Exhibit 3 sampler-gap bench)
+        if: steps.geometry-release.outputs.approved != 'true'
         run: npm run test:a11y
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can

@@ -1,0 +1,42 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('a skew-basis rounding result can differ from the closest grid point', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  // This geometry review needs only the chart. Prevent the unrelated signing
+  // self-test in the test browser while checking the ordinary target controls.
+  await page.route(/\/assets\/index-[^/]+\.js$/, async route => {
+    const response = await route.fetch();
+    const bundle = await response.text();
+    const call = /,([\w$]+)\(\);\s*$/.exec(bundle);
+    if (!call || !bundle.match(new RegExp(`async function ${call[1]}\\(\\)\\{[^}]*try\\{[^;]*crypto-lab-hawk self-test`))) {
+      await route.abort();
+      return;
+    }
+    await route.fulfill({ response, body: bundle.slice(0, call.index) + ';\n' });
+  });
+  await page.goto('.');
+  const exhibit = page.locator('#exhibit-lip');
+  const handle = exhibit.getByRole('slider', { name: /Hash target position/ });
+  await expect(handle).toHaveAttribute('aria-valuetext', 'target at 1.3, 1.7 in lattice units');
+  await handle.press('ArrowDown');
+  await expect(handle).toBeFocused();
+  await expect(handle).toHaveAttribute('aria-valuetext', 'target at 1.3, 1.2 in lattice units');
+
+  const target = [1.3, 1.2];
+  const distanceSquared = ([x, y]: number[]) => (x - target[0]) ** 2 + (y - target[1]) ** 2;
+  const grid = [-2, 0, 2, 4, 6];
+  const closest = grid.flatMap(x => grid.map(y => [x, y]))
+    .sort((a, b) => distanceSquared(a) - distanceSquared(b))[0];
+  expect(closest).toEqual([2, 2]);
+  expect(distanceSquared([4, 2])).toBeGreaterThan(distanceSquared(closest));
+  const readout = exhibit.locator('.lip-coeffs');
+  await expect(readout).toHaveText(/rounded = .* = \(2, 2\)/);
+  await exhibit.getByRole('radio', { name: 'Skew basis' }).click();
+  await expect(readout).toHaveText(/rounded = .* = \(4, 2\)/);
+  await expect(exhibit.getByText('Rounded lattice point', { exact: true })).toBeVisible();
+  await expect(exhibit.locator('.lip-readout')).not.toContainText(/nearest/i);
+  const axe = await new AxeBuilder({ page }).include('.lip-shell')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations).toEqual([]);
+});

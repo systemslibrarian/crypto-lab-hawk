@@ -105,10 +105,10 @@ test.describe('what the page says module-LIP is', () => {
     expect(caption).toContain('module-LIP asks for the unimodular U with Q = U*U');
     expect(caption).toContain('HAWK v1.1 §6.6, Definition 7');
 
-    // The short-basis view keeps its own caption, which was never wrong.
+    // The short-basis view separates square-grid rounding from the signer.
     await page.locator('[data-lip="short"]').click();
     await expect(page.locator('.lip-shell .mini-note').first()).toContainText(
-      'This is what HAWK signs with',
+      'HAWK signing uses a discrete Gaussian sampler',
     );
   });
 

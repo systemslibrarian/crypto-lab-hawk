@@ -933,7 +933,7 @@ function cdtWalkMarkup(): string {
 // Both bases below span the SAME lattice: every point is an integer
 // combination (2i, 2j) of the short basis. The bad basis is a unimodular
 // (determinant-preserving) recombination of the short one, so it generates the
-// identical point set — that is the whole point of LIP.
+// identical point set. This picture compares bases of one lattice.
 //   short = [[2,0],[0,2]]           det = 4
 //   bad   = [[2,0],[6,2]] = short · [[1,0],[3,1]]  (det of the transform = 1)
 const LIP_SHORT_BASIS: [[number, number], [number, number]] = [[2, 0], [0, 2]];
@@ -946,17 +946,11 @@ function lipActiveBasis(): [[number, number], [number, number]] {
 }
 
 /**
- * Greedy Babai rounding: express the raw target in the active basis, round each
- * coordinate to the nearest integer, and reconstruct the lattice point. The
- * ROUNDED integer coordinates are exactly the "steps" the exhibit animates:
- * step k adds coeff[k] copies of basis vector k, starting from the origin.
- *
- * Under an almost-orthogonal (short) basis this lands on the genuinely nearest
- * lattice point in 2-3 small moves. Under a long skewed basis the same target
- * rounds to large coefficients that overshoot, so the walk is long and the
- * point it reaches is farther away — the LIP intuition, made mechanical.
+ * Round the two coordinates in the selected basis and reconstruct the point.
+ * This coordinate rounding is exact for the orthogonal grid basis. With the
+ * skew basis it can return a point farther away than the nearest lattice point.
  */
-function babaiRound(
+function roundBasisCoordinates(
   basis: [[number, number], [number, number]],
   tu: number,
   tv: number,
@@ -999,9 +993,9 @@ function lipSvgInner(): string {
 
   const tu = state.lip.targetU;
   const tv = state.lip.targetV;
-  const { coeffs, point } = babaiRound(basis, tu, tv);
+  const { coeffs, point } = roundBasisCoordinates(basis, tu, tv);
 
-  // Animated Babai walk: origin -> +coeff0·b0 -> +coeff1·b1 = nearest point.
+  // Animated Babai walk: origin -> +coeff0·b0 -> +coeff1·b1 = rounded point.
   // We draw one arrow per NON-ZERO coefficient direction, and if a coefficient
   // has magnitude > 1 we draw it as that many unit-vector segments so the
   // "long overshooting combination" of the bad basis is visible as many hops.
@@ -1050,37 +1044,44 @@ function lipSvgInner(): string {
   `;
 }
 
-function lipMarkup(): string {
+function lipReadoutMarkup(): string {
   const view = state.lip.view;
-  const { width, height } = LIP_GEOMETRY;
   const basis = lipActiveBasis();
-  const { coeffs, point } = babaiRound(basis, state.lip.targetU, state.lip.targetV);
+  const { coeffs, point } = roundBasisCoordinates(basis, state.lip.targetU, state.lip.targetV);
   const stepCount = Math.abs(coeffs[0]) + Math.abs(coeffs[1]);
 
   const coeffText = `${coeffs[0]}·(${basis[0][0]},${basis[0][1]}) ${coeffs[1] < 0 ? '−' : '+'} ${Math.abs(coeffs[1])}·(${basis[1][0]},${basis[1][1]})`;
 
+  return `
+    <span class="lip-steps ${view === 'short' ? 'lip-steps-easy' : 'lip-steps-hard'}"><strong>${stepCount}</strong> basis ${stepCount === 1 ? 'step' : 'steps'} to the rounded point</span>
+    <span class="lip-coeffs mono-block">rounded = ${coeffText} = (${point[0]}, ${point[1]})</span>
+  `;
+}
+
+function lipMarkup(): string {
+  const view = state.lip.view;
+  const { width, height } = LIP_GEOMETRY;
   const note = view === 'short'
-    ? 'The short basis is almost-orthogonal, so rounding the hash target to the nearest lattice point takes just a couple of small steps — and it lands on the genuinely closest point. This is what HAWK signs with.'
+    ? 'The two short basis vectors are perpendicular, so coordinate rounding reaches a closest point of this grid. HAWK signing uses a discrete Gaussian sampler.'
     : 'This is the SAME lattice (identical dots) described by long, skewed vectors. Rounding the same target now needs many long steps that overshoot, and it can miss the truly nearest point — which is why the short basis is worth keeping secret. Going between two bases of one lattice is only linear algebra, though, so that is not the hard problem. HAWK publishes the Gram matrix Q = B*B instead, and module-LIP asks for the unimodular U with Q = U*U (HAWK v1.1 §6.6, Definition 7).';
 
   return `
     <div class="lip-shell">
       <div class="lip-controls" role="radiogroup" aria-label="LIP basis view">
-        <button type="button" role="radio" aria-checked="${view === 'short'}" data-lip="short" class="${view === 'short' ? 'active' : ''}">Short basis (secret)</button>
-        <button type="button" role="radio" aria-checked="${view === 'bad'}" data-lip="bad" class="${view === 'bad' ? 'active' : ''}">Bad basis (public)</button>
+        <button type="button" role="radio" aria-checked="${view === 'short'}" data-lip="short" class="${view === 'short' ? 'active' : ''}">Short basis</button>
+        <button type="button" role="radio" aria-checked="${view === 'bad'}" data-lip="bad" class="${view === 'bad' ? 'active' : ''}">Skew basis</button>
       </div>
-      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" class="lip-svg" data-lip-svg role="group" aria-label="Two-dimensional lattice with ${view === 'short' ? 'short' : 'long'} basis vectors; drag the hash target to watch Babai rounding walk to the nearest lattice point">
+      <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" class="lip-svg" data-lip-svg role="group" aria-label="Two-dimensional lattice with ${view === 'short' ? 'short' : 'long'} basis vectors; move the target to see the point returned by coefficient rounding">
         ${lipSvgInner()}
       </svg>
       <div class="lip-readout" role="status" aria-live="polite">
-        <span class="lip-steps ${view === 'short' ? 'lip-steps-easy' : 'lip-steps-hard'}"><strong>${stepCount}</strong> basis ${stepCount === 1 ? 'step' : 'steps'} to the nearest point</span>
-        <span class="lip-coeffs mono-block">nearest = ${coeffText} = (${point[0]}, ${point[1]})</span>
+        ${lipReadoutMarkup()}
       </div>
       <div class="lip-legend">
         <span><span class="swatch swatch-short" aria-hidden="true"></span>Basis vector 1</span>
         <span><span class="swatch swatch-long" aria-hidden="true"></span>Basis vector 2</span>
         <span><span class="swatch swatch-target" aria-hidden="true"></span>Hash target (drag me)</span>
-        <span><span class="swatch swatch-nearest" aria-hidden="true"></span>Nearest lattice point</span>
+        <span><span class="swatch swatch-nearest" aria-hidden="true"></span>Rounded lattice point</span>
       </div>
       <p class="mini-note">${note}</p>
       <p class="mini-note">Drag the magenta target (or focus it and use the arrow keys), then flip between the two bases: the dots never move — they are one lattice — but the number of steps the greedy walk needs jumps when the basis gets long and skewed.</p>
@@ -2688,12 +2689,12 @@ function bindEvents(): void {
       const view = button.dataset.lip as 'short' | 'bad';
       state.lip.view = view;
       const basis = lipActiveBasis();
-      const { coeffs } = babaiRound(basis, state.lip.targetU, state.lip.targetV);
+      const { coeffs } = roundBasisCoordinates(basis, state.lip.targetU, state.lip.targetV);
       const steps = Math.abs(coeffs[0]) + Math.abs(coeffs[1]);
       setLiveMessage(
         view === 'short'
-          ? `Short basis view: HAWK signs with this. Greedy rounding reaches the nearest point in ${steps} steps.`
-          : `Bad basis view: this is the public information. The same target now needs ${steps} steps.`,
+          ? `Short basis view. Coordinate rounding reaches a closest grid point in ${steps} steps.`
+          : `Skew basis view. Coordinate rounding reaches its result in ${steps} steps.`,
       );
       render();
     });
@@ -2801,14 +2802,7 @@ function refreshLipSvg(): void {
   }
   const readout = document.querySelector<HTMLElement>('.lip-readout');
   if (readout) {
-    const basis = lipActiveBasis();
-    const { coeffs, point } = babaiRound(basis, state.lip.targetU, state.lip.targetV);
-    const stepCount = Math.abs(coeffs[0]) + Math.abs(coeffs[1]);
-    const coeffText = `${coeffs[0]}·(${basis[0][0]},${basis[0][1]}) ${coeffs[1] < 0 ? '−' : '+'} ${Math.abs(coeffs[1])}·(${basis[1][0]},${basis[1][1]})`;
-    readout.innerHTML = `
-      <span class="lip-steps ${state.lip.view === 'short' ? 'lip-steps-easy' : 'lip-steps-hard'}"><strong>${stepCount}</strong> basis ${stepCount === 1 ? 'step' : 'steps'} to the nearest point</span>
-      <span class="lip-coeffs mono-block">nearest = ${coeffText} = (${point[0]}, ${point[1]})</span>
-    `;
+    readout.innerHTML = lipReadoutMarkup();
   }
 }
 
@@ -2862,9 +2856,9 @@ function bindLipInteractions(): void {
     dragging = false;
     // Sync the live-region note + accessible name via a full render.
     const basis = lipActiveBasis();
-    const { coeffs } = babaiRound(basis, state.lip.targetU, state.lip.targetV);
+    const { coeffs } = roundBasisCoordinates(basis, state.lip.targetU, state.lip.targetV);
     const steps = Math.abs(coeffs[0]) + Math.abs(coeffs[1]);
-    setLiveMessage(`Hash target moved. Nearest lattice point reached in ${steps} basis ${steps === 1 ? 'step' : 'steps'} under the ${state.lip.view} basis.`);
+    setLiveMessage(`Hash target moved. Rounded point reached in ${steps} basis ${steps === 1 ? 'step' : 'steps'} under the ${state.lip.view} basis.`);
     render();
   };
   svg.addEventListener('pointerup', endDrag);
@@ -2887,9 +2881,9 @@ function bindLipInteractions(): void {
     state.lip.targetU = u;
     state.lip.targetV = v;
     const basis = lipActiveBasis();
-    const { coeffs } = babaiRound(basis, u, v);
+    const { coeffs } = roundBasisCoordinates(basis, u, v);
     const steps = Math.abs(coeffs[0]) + Math.abs(coeffs[1]);
-    setLiveMessage(`Target at ${u.toFixed(1)}, ${v.toFixed(1)}. Nearest point in ${steps} basis ${steps === 1 ? 'step' : 'steps'}.`);
+    setLiveMessage(`Target at ${u.toFixed(1)}, ${v.toFixed(1)}. Rounded point in ${steps} basis ${steps === 1 ? 'step' : 'steps'}.`);
     setPendingFocus('.lip-target');
     render();
   });
