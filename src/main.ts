@@ -528,28 +528,30 @@ function gaussianMarkup(): string {
     const previewPmf = discreteGaussianPmf(EXPECTED_SIGMA, 6);
     return `
       <div class="status-card muted">
-        <p>Run the sampler to compare HAWK's integer-table lookup against a real Box-Muller plus rejection float sampler used here to illustrate implementation costs; it is not Falcon’s production sampler. Below is the theoretical discrete-Gaussian target the observed bars will land on.</p>
+        <p>Time this lab’s integer table sampler and floating-point Box–Muller example. The plot shows the theoretical target for the lab’s table sampler. Running the comparison adds that sampler’s observed counts.</p>
       </div>
       ${svgHistogram([], previewPmf, 1)}
     `;
   }
 
-  const ratio = state.gaussian.falconSampleMs / Math.max(state.gaussian.hawkSampleMs, 0.0001);
+  const ratio = state.gaussian.hawkSampleMs > 0 ? state.gaussian.falconSampleMs / state.gaussian.hawkSampleMs : null;
 
   return `
     <div class="stats-grid compact" role="group" aria-label="Gaussian sampler statistics">
       <article class="metric-card accent-cyan">
-        <span>HAWK integer sampler</span>
+        <span>Lab’s integer table sampler</span>
         <strong>${formatMs(state.gaussian.hawkSampleMs)}</strong>
       </article>
       <article class="metric-card accent-amber">
-        <span>Falcon float sampler</span>
+        <span>Lab’s Box–Muller sampler</span>
         <strong>${formatMs(state.gaussian.falconSampleMs)}</strong>
       </article>
       <article class="metric-card accent-gold">
         <span>Sampler shape</span>
-        <strong>float-heavy vs branch-free integer</strong>
-        <span class="metric-caveat">${formatRatio(ratio)} in this build only — not HAWK vs Falcon</span>
+        <strong>Floating-point rejection vs fixed table traversal</strong>
+        <span class="metric-caveat">${ratio === null
+          ? 'The browser timer resolved no elapsed time for the table sampler.'
+          : `Box–Muller elapsed time / table elapsed time: ${formatRatio(ratio)} for these classroom samplers.`}</span>
       </article>
       <article class="metric-card accent-green">
         <span>Observed variance</span>
@@ -557,7 +559,7 @@ function gaussianMarkup(): string {
       </article>
     </div>
     ${svgHistogram(state.gaussian.histogram, state.gaussian.pmf, state.gaussian.sampleCount)}
-    <p class="mini-note">Observed mean: ${state.gaussian.mean.toFixed(4)} (target 0). Observed support: ${state.gaussian.minObserved} to ${state.gaussian.maxObserved}. Both samplers ran ${state.gaussian.sampleCount.toLocaleString()} times. The Falcon path costs more because of Math.log, Math.cos, Math.exp and the rejection loop; HAWK's integer table walk is a single linear scan.</p>
+    <p class="mini-note">The table sampler’s observed mean was ${state.gaussian.mean.toFixed(4)} (target 0), with values from ${state.gaussian.minObserved} to ${state.gaussian.maxObserved}. Each sampler drew ${state.gaussian.sampleCount.toLocaleString()} values. The table loop visits every threshold, but the JavaScript still branches on the comparison results. These timings do not establish constant-time behavior.</p>
   `;
 }
 
@@ -1311,7 +1313,7 @@ function heroLiveStatsMarkup(): string {
   }
 
   if (state.gaussian) {
-    items.push({ label: 'Gaussian sampler', value: 'float-heavy vs branch-free' });
+    items.push({ label: 'Gaussian samplers', value: 'Box–Muller and integer table exercises' });
   }
 
   if (items.length === 0) {
@@ -2110,7 +2112,7 @@ function restorePendingFocus(): void {
 async function runGaussianDemo(): Promise<void> {
   state.busyGaussian = true;
   setStatusMessage(null);
-  setLiveMessage('Sampling both the discrete and continuous Gaussian distributions.');
+  setLiveMessage('Running the two classroom samplers.');
   setPendingFocus('[data-action="sample-gaussian"]');
   render();
 
@@ -2146,7 +2148,7 @@ async function runGaussianDemo(): Promise<void> {
       histogram,
       pmf,
     };
-    setLiveMessage(`Gaussian sampling complete. HAWK took ${hawkSampleMs.toFixed(2)} ms. Falcon-style took ${falconSampleMs.toFixed(2)} ms.`);
+    setLiveMessage(`Gaussian sampling complete. The lab’s table sampler took ${hawkSampleMs.toFixed(2)} ms. Its Box–Muller example took ${falconSampleMs.toFixed(2)} ms.`);
     setPendingFocus('.histogram-figure');
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Gaussian sampling failed.';

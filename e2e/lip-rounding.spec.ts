@@ -1,10 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('a skew-basis rounding result can differ from the closest grid point', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 900 });
-  // This geometry review needs only the chart. Prevent the unrelated signing
-  // self-test in the test browser while checking the ordinary target controls.
+async function pauseSigningSelfTest(page: Page): Promise<void> {
+  // These controls need neither the signing path nor its self-test.
   await page.route(/\/assets\/index-[^/]+\.js$/, async route => {
     const response = await route.fetch();
     const bundle = await response.text();
@@ -15,6 +13,11 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
     }
     await route.fulfill({ response, body: bundle.slice(0, call.index) + ';\n' });
   });
+}
+
+test('a skew-basis rounding result can differ from the closest grid point', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await pauseSigningSelfTest(page);
   await page.goto('.');
   const exhibit = page.locator('#exhibit-lip');
   const handle = exhibit.getByRole('slider', { name: /Hash target position/ });
@@ -57,4 +60,21 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
   const historyAxe = await new AxeBuilder({ page }).include('#cryptanalysis-2026')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(historyAxe.violations).toEqual([]);
+});
+
+test('sampler measurements name the classroom algorithms and their limits', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await pauseSigningSelfTest(page);
+  await page.goto('./#exhibit-gaussian');
+  const exhibit = page.locator('#exhibit-gaussian');
+  await exhibit.getByRole('button', { name: /Sample both distributions/ }).click();
+  const measurements = exhibit.getByRole('group', { name: 'Gaussian sampler statistics' });
+  await expect(measurements).toContainText('Lab’s integer table sampler');
+  await expect(measurements).toContainText('Lab’s Box–Muller sampler');
+  await expect(exhibit).toContainText('Each sampler drew 4,096 values');
+  await expect(exhibit).toContainText('JavaScript still branches');
+  await expect(exhibit).toContainText('These timings do not establish constant-time behavior.');
+  const audit = await new AxeBuilder({ page }).include('#exhibit-gaussian')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(audit.violations).toEqual([]);
 });

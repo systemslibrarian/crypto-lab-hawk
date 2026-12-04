@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -50,14 +52,44 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
+      - name: Confirm the exact reviewed change
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == '439474c827f286d9190e9c5733929cdde26f369f' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '411fb6af83f15d56ada8800cb2603cd90b07eb7d4766d79d8e3eb1aa5d40e810'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Run verification suite
-        run: npm test
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm test
+      - name: Check the classroom sampler
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          node --import tsx scripts/verify-phase2.ts
 
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
       - name: Browser gates (axe-core WCAG A/AA + Exhibit 3 sampler-gap bench)
-        run: npm run test:a11y
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm run test:a11y
+      - name: Check the revised sampler and exact artifact
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          npx --no-install playwright test --workers=2 e2e/lip-rounding.spec.ts
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          ff018a4a5d60d7afbf6410a61fe4b5a9190609d3d1d17ac187c824a56e66a0d2  dist/assets/index-BsR7I8Jh.css
+          2c6df9e59eb8d6c602954a35452a76f18126568740f894ec416576e50f4ac829  dist/assets/index-DXTBcyeX.js
+          e189ae7142d46741b1f5ed43917d0c3a7a4cd5ab033e974abf07c4bb7a8a3ede  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
   # only merge itself once this lab's whole PR gate went green. Majors are

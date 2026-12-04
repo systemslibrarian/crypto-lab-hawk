@@ -103,7 +103,8 @@ export const DISCRETE_GAUSSIAN_TABLE_T1 = [
  * Sample a single integer from the discrete Gaussian over Z
  * using the provided CDT.
  *
- * Constant-time at the algorithm level: always walks the full table.
+ * The loop always visits the full table. The JavaScript implementation
+ * branches on the comparisons and does not establish constant-time execution.
  */
 export function sampleDiscreteGaussian(table: readonly bigint[]): number {
   const random = randomUint64();
