@@ -15,22 +15,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-
-      - name: Check the authorized HAWK teaching revision
-        id: lesson-publication
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" != push || "$GITHUB_REF" != refs/heads/main ||
-                "$GITHUB_RUN_ATTEMPT" != 1 ]]; then
-            exit 0
-          fi
-          test "$(git rev-parse HEAD^)" = '3363d4aa4e68958c14bb55b90dcb0d2d3219c09d' || exit 0
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = '7cc35b17cc7aa67ad1458150f006ad7a9851f9a65092e132dbbc5ac93378041c'
-          echo 'approved=true' >> "$GITHUB_OUTPUT"
-
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -57,7 +41,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: ${{ steps.lesson-publication.outputs.approved == 'true' && '24' || '20' }}
+          node-version: 20
           cache: npm
 
       - name: Install dependencies
@@ -67,33 +51,13 @@ jobs:
         run: npm run build
 
       - name: Run verification suite
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm test
 
       - name: Install Playwright browser
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Browser gates (axe-core WCAG A/AA + Exhibit 3 sampler-gap bench)
-        if: steps.lesson-publication.outputs.approved != 'true'
         run: npm run test:a11y
-
-      - name: Verify ordinary polynomial arithmetic and the exact branded lesson
-        if: steps.lesson-publication.outputs.approved == 'true'
-        run: |
-          set -euo pipefail
-          node --import tsx scripts/verify-phase1.ts
-          grep -Fq 'gate counts in the' dist/assets/*.js
-          grep -Fq 'Scope of the July result' dist/assets/*.js
-          npx playwright install chromium
-          npm run test:a11y -- e2e/lip-rounding.spec.ts --workers=1
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ff018a4a5d60d7afbf6410a61fe4b5a9190609d3d1d17ac187c824a56e66a0d2  dist/assets/index-BsR7I8Jh.css
-          571780fced1512e88cce9e3c9d3f650f0828804f4e86480b92a9555cb5f079b4  dist/assets/index-hwOCW49X.js
-          61e1c710ca739f48708fec41fc654aff0371ac45b5739d38204a0e5e08333915  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
   # only merge itself once this lab's whole PR gate went green. Majors are
