@@ -44,6 +44,13 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
   await expect(history).toContainText('assumed a nontrivial automorphism was supplied');
   await expect(history).toContainText('cost relied on standard heuristics');
   await expect(history).toContainText('July reduction is unconditional');
+  await expect(history.getByRole('heading', { name: 'Scope of the July result' })).toBeVisible();
+  await expect(history).toContainText('no NIST HAWK standard was published');
+  await expect(history).toContainText('gate counts in the table use a cost model');
+  await expect(history).toContainText('small classroom dimensions');
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    'content', /small-dimensional model/,
+  );
   await expect(history.getByRole('link', { name: /Van Gent and Pulles/ })).toHaveAttribute(
     'href', /^https:\/\/csrc\.nist\.gov\/.*#page=2$/,
   );

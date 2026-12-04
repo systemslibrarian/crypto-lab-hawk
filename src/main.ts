@@ -189,7 +189,7 @@ const glossary: GlossaryTerm[] = [
   { slug: 'constant-time', term: 'Constant-time', short: 'Keeps control flow and memory access independent of secret data.', full: 'A constant-time implementation aims to keep timing independent of secret inputs. HAWK scans fixed tables when drawing a signing coefficient. That property of a draw does not establish a timing guarantee for a whole signature or a browser implementation.' },
   { slug: 'golomb-rice', term: 'Golomb-Rice', short: 'A compact code for small integers: a few low bits plus a unary tail.', full: 'Golomb-Rice coding splits each integer into low bits stored directly and high bits stored in unary. It is efficient when values are usually small, which is exactly the case for HAWK’s signature coefficients. This demo uses a real Golomb-Rice encoder to measure signature byte sizes.' },
   { slug: 'ntt', term: 'NTT', short: 'Number Theoretic Transform: a fast integer convolution, the integer cousin of the FFT.', full: 'The Number Theoretic Transform multiplies polynomials quickly using modular arithmetic instead of floating-point roots of unity. Production HAWK uses it to make signing fast; this educational build uses slower schoolbook multiplication for clarity, which is why production HAWK is much faster than the JS here.' },
-  { slug: 'fips', term: 'FIPS 204 / 206', short: 'NIST standards: 204 is ML-DSA (final); 206 will be Falcon (FN-DSA, in progress).', full: 'FIPS 204 standardized ML-DSA in 2024 and is production-ready today. FIPS 206 will standardize Falcon as FN-DSA and is still being finalized. HAWK is not in any FIPS draft and never will be: NIST IR 8610 advanced it to Round 3 in 2026, and its designers withdrew it on 29 July 2026 after the key-recovery attack. NIST lists it as withdrawn.' },
+  { slug: 'fips', term: 'FIPS 204 / 206', short: 'NIST standards: 204 is ML-DSA (final); 206 will be Falcon (FN-DSA, in progress).', full: 'FIPS 204 standardized ML-DSA in 2024 and is production-ready today. FIPS 206 will standardize Falcon as FN-DSA and is still being finalized. HAWK did not become a NIST standard: NIST IR 8610 advanced it to Round 3 in 2026, and its designers withdrew it on 29 July 2026 after the key-recovery attack. NIST lists it as withdrawn.' },
 ];
 
 const glossaryBySlug = new Map(glossary.map((entry) => [entry.slug, entry]));
@@ -1153,10 +1153,10 @@ function cryptanalysisMarkup(): string {
         </table>
       </div>
       <p>
-        These are the <em>proven</em> bounds. Under the HAWK specification's own heuristic methodology the
-        authors put key recovery nearer 2⁸⁰·⁸ for HAWK-512 and 2¹⁴⁶·⁵ for HAWK-1024. They also implemented
-        the attack and recovered real HAWK-256 secret keys end to end in a few hours on one 96-core server,
-        verified against the HAWK reference implementation.
+        The proof bounds the dimension of the exact shortest-vector calls. The gate counts in the
+        table use a cost model for those calls. Under a separate heuristic based on the specification,
+        the authors estimate 2⁸⁰·⁸ for HAWK-512 and 2¹⁴⁶·⁵ for HAWK-1024. Their measured July result was
+        equivalent signing keys for two HAWK-256 challenges, in a few hours on one 96-core server.
       </p>
       <div class="cryptanalysis-scope">
         <div>
@@ -1169,12 +1169,12 @@ function cryptanalysisMarkup(): string {
           </p>
         </div>
         <div>
-          <h4>What it does not touch</h4>
+          <h4>Scope of the July result</h4>
           <p>
-            Falcon is unaffected — the construction does not transfer. Nothing deployed was ever at risk:
-            HAWK shipped in no product and no standard. Fields whose conductor is p<sup>k</sup> or
-            2p<sup>k</sup> for an odd prime p evade the construction entirely, so the result aims at HAWK's
-            choice of ring rather than at lattice signatures generally.
+            The July reduction concerns HAWK's choice of ring. It does not establish a break of
+            Falcon or ML-DSA. NIST lists HAWK as withdrawn from its additional digital signature
+            process, and no NIST HAWK standard was published. The browser runner demonstrates the
+            geometry with small classroom dimensions.
           </p>
         </div>
         <div>
