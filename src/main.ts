@@ -1092,16 +1092,11 @@ function lipMarkup(): string {
   `;
 }
 
-// Gate counts from Straznickas & Weis, "HAWK-n Key Recovery Reduces to SVP in
-// Dimension n/2 + 1" (Anthropic, July 2026), Table 1 and §6.1. "Spec" is the
-// HAWK v1.1 total key-recovery cost in the AGPS20 gate model; "attack" is the
-// proven upper bound the reduction gives at oracle dimension n/2 + 1. HAWK-256
-// is a challenge parameter set, so its spec figure is the paper's own
-// computation rather than a number the specification states.
+// Total modeled AGPS20 gate counts from Straznickas & Weis §6.1.
+// The paper's Table 1 reports per-call costs, including HAWK-256.
 // Exponents are <sup> rather than Unicode superscript digits: at the table's
 // font size the Unicode forms render too small to read comfortably.
 const attackCosts: Array<{ set: string; specGates: string; attackGates: string; note: string }> = [
-  { set: 'HAWK-256', specGates: '2<sup>74</sup>', attackGates: '2<sup>52</sup>', note: 'challenge set — recovered end to end in practice' },
   { set: 'HAWK-512', specGates: '2<sup>150</sup>', attackGates: '≤2<sup>108</sup>', note: 'the NIST-I parameter set' },
   { set: 'HAWK-1024', specGates: '2<sup>288</sup>', attackGates: '≤2<sup>182</sup>', note: 'the NIST-V parameter set' },
 ];
@@ -1148,7 +1143,7 @@ function cryptanalysisMarkup(): string {
       </p>
       <div class="table-scroll" tabindex="0" role="region" aria-label="Key-recovery cost table (scroll horizontally to see all columns)">
         <table class="cryptanalysis-table">
-          <caption>Key-recovery cost in the AGPS20 gate model, HAWK v1.1 spec versus the 2026 reduction.</caption>
+          <caption>Modeled total key-recovery gates, HAWK v1.1 specification and the 2026 reduction.</caption>
           <thead>
             <tr><th scope="col">Parameter set</th><th scope="col">Spec claim</th><th scope="col">After the attack</th><th scope="col">Notes</th></tr>
           </thead>
@@ -1156,10 +1151,15 @@ function cryptanalysisMarkup(): string {
         </table>
       </div>
       <p>
-        The proof bounds the dimension of the exact shortest-vector calls. The gate counts in the
-        table use a cost model for those calls. Under a separate heuristic based on the specification,
-        the authors estimate 2⁸⁰·⁸ for HAWK-512 and 2¹⁴⁶·⁵ for HAWK-1024. Their measured July result was
-        equivalent signing keys for two HAWK-256 challenges, in a few hours on one 96-core server.
+        The proof bounds the dimension of the exact shortest-vector calls. The total gate counts use
+        the AGPS20 cost model for those calls. Under a separate heuristic based on the specification,
+        the authors estimate 2⁸⁰·⁸ for HAWK-512 and 2¹⁴⁶·⁵ for HAWK-1024.
+      </p>
+      <p>
+        For HAWK-256, the authors estimated 2<sup>74</sup> versus 2<sup>52</sup> modeled gates per
+        solver call. The HAWK specification gives no total gate count for this challenge set.
+        Their measured July result was equivalent signing keys for two HAWK-256 challenges in a few
+        hours on one 96-core server. See <a href="https://assets.claude.com/e8d50c167ad47beeb03d6109a4a484be95cb38ea.pdf#page=11">Straznickas and Weis, §§6.1–6.2</a>.
       </p>
       <div class="cryptanalysis-scope">
         <div>
