@@ -112,11 +112,11 @@ const schemeCopy: Record<SchemeKey, { title: string; accent: string; summary: st
   mldsa: {
     title: 'ML-DSA / Dilithium',
     accent: 'magenta',
-    summary: 'Integer-only and standardized, but signing uses rejection loops with visible timing variance.',
+    summary: 'Integer-only and standardized. The number of signing attempts varies, and observed timing depends on the implementation.',
     bullets: [
-      'Hard problem: Module-LWE + SIS',
+      'Hard problems: Module-LWE and Module-SIS variants',
       'Fiat-Shamir style lattice signatures',
-      'Rejection loops typically cost 3-5 iterations',
+      'Expected attempts are 4.25 for ML-DSA-44, 5.1 for ML-DSA-65, and 3.85 for ML-DSA-87. These are averages.',
       'FIPS 204 standardized and production-ready today',
     ],
   },
@@ -165,14 +165,15 @@ const learningPath: LearningStep[] = [
 type CompareRow = { dimension: string; falcon: string; mldsa: string; hawk: string };
 
 const compareRows: CompareRow[] = [
-  { dimension: 'Hard problem', falcon: 'NTRU-SIS', mldsa: 'Module-LWE + SIS', hawk: 'module-LIP + omSVP' },
-  { dimension: 'Signature size (NIST-I)', falcon: '666 B', mldsa: '2,420 B', hawk: '555 B' },
-  { dimension: 'Public key (NIST-I)', falcon: '897 B', mldsa: '1,312 B', hawk: '1,024 B' },
+  { dimension: 'Parameter set', falcon: 'Falcon-512 (Category 1 target)', mldsa: 'ML-DSA-44 (Category 2)', hawk: 'HAWK-512 (historical candidate)' },
+  { dimension: 'Hard problem', falcon: 'NTRU-SIS', mldsa: 'Module-LWE and Module-SIS variants', hawk: 'module-LIP + omSVP' },
+  { dimension: 'Signature size', falcon: '666 B (padded)', mldsa: '2,420 B', hawk: '555 B' },
+  { dimension: 'Public key size', falcon: '897 B', mldsa: '1,312 B', hawk: '1,024 B' },
   { dimension: 'Core arithmetic', falcon: 'Floating-point reference; fixed-point alternatives', mldsa: 'Integer', hawk: 'Integer reference signing and verification' },
   { dimension: 'Signing sampler', falcon: 'Precision-sensitive lattice Gaussian', mldsa: 'Uniform + rejection', hawk: 'Integer Gaussian over Z (CDT)' },
-  { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (≈3–5 iterations)', hawk: 'Rare (norm bound only)' },
-  { dimension: 'Rejection inside the sampler?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'Yes (that is the outer loop)', hawk: 'No (fixed table walk)' },
-  { dimension: 'Constant-time posture', falcon: 'Hard to achieve', mldsa: 'Mixed', hawk: 'Fixed sampler traversal' },
+  { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (4.25 / 5.1 / 3.85 expected attempts for 44 / 65 / 87)', hawk: 'Rare (norm bound only)' },
+  { dimension: 'Rejection inside the signing draw?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'No (the outer loop rejects candidates)', hawk: 'No (fixed table walk)' },
+  { dimension: 'Constant-time posture', falcon: 'Hard to achieve', mldsa: 'Variable signing attempt count', hawk: 'Fixed sampler traversal' },
   { dimension: 'Standardization', falcon: 'FIPS 206 (in progress)', mldsa: 'FIPS 204 (standard)', hawk: 'Withdrawn (July 2026)' },
   { dimension: 'Best 2026 key-recovery result', falcon: 'No comparable result', mldsa: 'No comparable result', hawk: 'HAWK-512: 2¹⁵⁰ → ≤2¹⁰⁸ gates' },
 ];
@@ -211,7 +212,7 @@ const quizQuestions: QuizQuestion[] = [
   },
   {
     id: 'q-mldsa-variance',
-    prompt: 'Why does ML-DSA signing show measurable timing variance?',
+    prompt: 'Why can ML-DSA signing time vary?',
     options: [
       'Its signatures vary in length.',
       'Its signing uses a rejection loop that takes a variable number of iterations.',
@@ -219,7 +220,7 @@ const quizQuestions: QuizQuestion[] = [
       'It waits for network entropy.',
     ],
     correct: 1,
-    explain: 'ML-DSA accepts or rejects each candidate signature, averaging roughly 3–5 iterations. The loop count depends on the data, so signing time varies.',
+    explain: 'ML-DSA accepts or rejects each candidate. FIPS 204 gives expected attempt counts of 4.25, 5.1, and 3.85 for ML-DSA-44, -65, and -87. An individual signing operation can use more or fewer attempts.',
   },
   {
     id: 'q-hardness',
@@ -1430,7 +1431,7 @@ function comparisonTableMarkup(): string {
   return `
     <div class="table-scroll" tabindex="0" role="region" aria-label="Scheme comparison table (scroll horizontally to see all columns)">
       <table class="compare-table">
-        <caption class="sr-only">Side-by-side comparison of Falcon, ML-DSA, and HAWK across eight dimensions. The HAWK column is highlighted.</caption>
+        <caption class="sr-only">Side-by-side comparison of Falcon, ML-DSA, and HAWK. The HAWK column is highlighted.</caption>
         <thead>
           <tr>
             <th scope="col">Dimension</th>
@@ -1442,7 +1443,7 @@ function comparisonTableMarkup(): string {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p class="mini-note">This table describes the three <em>published designs</em>, not this build. Sizes are the commonly cited NIST-I figures for each scheme; the bytes this page measures in Exhibit 3 are much larger because this build uses uncompressed encodings. ML-DSA is the only row that is standardized and deployable today; the HAWK column is the design this lab explores. Two rows in particular do not describe the code you are running: this build's signing path does not use a CDT at all (see Exhibit 2's note), and its restart loop is unreachable at the default acceptance bound.</p>
+    <p class="mini-note">The size rows compare specific parameter sets from <a href="https://falcon-sign.info/falcon.pdf">Falcon Table 3.3</a>, <a href="https://doi.org/10.6028/NIST.FIPS.204">FIPS 204 Tables 1 and 2</a>, and <a href="https://hawk-sign.info/hawk-spec.pdf">HAWK v1.1 Table 2</a>. They use different security targets and standardization statuses. Exhibit 3 reports this lab’s uncompressed encodings, which are larger. This build’s signing path omits the CDT (see Exhibit 2), and its restart loop is unreachable at the default acceptance bound.</p>
   `;
 }
 
@@ -1878,8 +1879,8 @@ function render(): void {
             <h3>ML-DSA</h3>
             <p>Standardized and integer-only, but rejection loops complicate timing.</p>
             <ul>
-              <li>Module-LWE + SIS</li>
-              <li>3-5 signing loops</li>
+              <li>Module-LWE and Module-SIS variants</li>
+              <li>Variable number of signing attempts</li>
               <li>FIPS 204 today</li>
             </ul>
           </button>
@@ -1895,8 +1896,8 @@ function render(): void {
         </div>
         <div class="comparison-strip">
           <article>
-            <span>NIST-I signatures</span>
-            <strong>Falcon 666 B | ML-DSA 2,420 B | HAWK 555 B</strong>
+            <span>Published signature sizes</span>
+            <strong>Falcon-512 666 B | ML-DSA-44 2,420 B | HAWK-512 555 B</strong>
           </article>
           <article>
             <span>Signing posture</span>
@@ -1904,7 +1905,7 @@ function render(): void {
           </article>
           <article>
             <span>Constant-time posture</span>
-            <strong>Falcon hard | ML-DSA mixed | HAWK designed for it</strong>
+            <strong>Falcon: demanding sampler hardening | ML-DSA: variable attempt count | HAWK: fixed coefficient table traversal</strong>
           </article>
         </div>
         ${schemeDetailMarkup()}

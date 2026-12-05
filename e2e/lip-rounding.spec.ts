@@ -15,6 +15,32 @@ async function pauseSigningSelfTest(page: Page): Promise<void> {
   });
 }
 
+test('signature size comparisons identify the parameter sets and signing attempts', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await pauseSigningSelfTest(page);
+  await page.goto('./#exhibit-schemes');
+  const exhibit = page.locator('#exhibit-schemes');
+  await expect(exhibit.locator('.comparison-strip')).toContainText('Published signature sizes');
+  await expect(exhibit.locator('.comparison-strip')).toContainText('Falcon-512 666 B');
+  await expect(exhibit.locator('.comparison-strip')).toContainText('ML-DSA-44 2,420 B');
+  await expect(exhibit.locator('.comparison-strip')).toContainText('HAWK-512 555 B');
+  const table = exhibit.getByRole('table');
+  await expect(table.getByRole('row', { name: /^Parameter set/ })).toContainText('ML-DSA-44 (Category 2)');
+  await expect(table.getByRole('row', { name: /^Parameter set/ })).toContainText('HAWK-512 (historical candidate)');
+  await expect(table.getByRole('row', { name: /^Public key size/ })).toContainText('1,312 B');
+  await expect(table.getByRole('row', { name: /^Outer signing restart loop/ })).toContainText('4.25 / 5.1 / 3.85');
+  await expect(exhibit.getByRole('link', { name: /FIPS 204 Tables 1 and 2/ })).toBeVisible();
+  await exhibit.getByRole('radio', { name: /^ML-DSA/ }).click();
+  const detail = exhibit.locator('#scheme-detail-panel');
+  await expect(detail).toContainText('4.25 for ML-DSA-44, 5.1 for ML-DSA-65, and 3.85 for ML-DSA-87');
+  await expect(detail).toContainText('averages');
+  await exhibit.getByRole('radio', { name: /^HAWK/ }).click();
+  await expect(detail).toContainText('A signing attempt can still restart');
+  const audit = await new AxeBuilder({ page }).include('#exhibit-schemes')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(audit.violations).toEqual([]);
+});
+
 test('a skew-basis rounding result can differ from the closest grid point', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await pauseSigningSelfTest(page);
