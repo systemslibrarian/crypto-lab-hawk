@@ -549,13 +549,13 @@ function gaussianMarkup(): string {
       </article>
       <article class="metric-card accent-gold">
         <span>Sampler shape</span>
-        <strong>Floating-point rejection vs fixed table traversal</strong>
+        <strong>Approximate Box–Muller with rejection vs fixed table traversal</strong>
         <span class="metric-caveat">${ratio === null
           ? 'The browser timer resolved no elapsed time for the table sampler.'
           : `Box–Muller elapsed time / table elapsed time: ${formatRatio(ratio)} for these classroom samplers.`}</span>
       </article>
       <article class="metric-card accent-green">
-        <span>Observed variance</span>
+        <span>Table sampler’s observed variance</span>
         <strong>${state.gaussian.variance.toFixed(4)}</strong>
       </article>
     </div>
@@ -1953,7 +1953,7 @@ no transcendental functions anywhere</pre>
         </div>
         <div class="panel-actions">
           <button class="primary-button" type="button" data-action="sample-gaussian" ${state.busyGaussian ? 'disabled' : ''} aria-busy="${state.busyGaussian}">${state.busyGaussian ? 'Sampling...' : 'Sample both distributions (4,096 draws each)'}</button>
-          <p class="mini-note">Target sigma in this educational build: ${EXPECTED_SIGMA}, matching the fixed-table story in HAWK v1.1. The Falcon-style comparison sampler is a genuine accept/reject loop, which is where most of its extra wall-clock cost comes from.</p>
+          <p class="mini-note">Table sampler target σ: ${EXPECTED_SIGMA}. The classroom Box–Muller example rounds continuous samples and applies a rejection step. It gives an approximate integer distribution. Falcon’s <a href="https://falcon-sign.info/falcon.pdf">specification, §3.9.3 Algorithm 15</a>, uses a discrete proposal. The timer measures each full classroom loop together with its arithmetic and random draws.</p>
         </div>
         ${gaussianMarkup()}
 

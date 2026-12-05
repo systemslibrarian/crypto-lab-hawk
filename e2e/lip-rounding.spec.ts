@@ -97,6 +97,10 @@ test('sampler measurements name the classroom algorithms and their limits', asyn
   const measurements = exhibit.getByRole('group', { name: 'Gaussian sampler statistics' });
   await expect(measurements).toContainText('Lab’s integer table sampler');
   await expect(measurements).toContainText('Lab’s Box–Muller sampler');
+  await expect(measurements).toContainText('Table sampler’s observed variance');
+  await expect(exhibit).toContainText('It gives an approximate integer distribution.');
+  await expect(exhibit).toContainText('uses a discrete proposal');
+  await expect(exhibit).toContainText('measures each full classroom loop');
   await expect(exhibit).toContainText('Each sampler drew 4,096 values');
   await expect(exhibit).toContainText('JavaScript still branches');
   await expect(exhibit).toContainText('These timings do not establish constant-time behavior.');

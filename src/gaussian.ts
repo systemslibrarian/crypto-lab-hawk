@@ -206,17 +206,10 @@ export function discreteGaussianPmf(sigma: number, span: number): Array<[number,
 }
 
 /**
- * Reference Falcon-style discrete Gaussian over Z, built on a Box-Muller core.
- * This is intentionally float-heavy: it walks through a continuous Gaussian
- * draw, a Karney-style integer rounding, and a rejection check against the
- * exact ratio of the discrete to the continuous density. It is NOT the
- * production Falcon sampler, but it captures the real engineering cost that
- * Falcon pays: transcendentals (Math.log, Math.cos, Math.exp), float
- * arithmetic on the critical path, and a rejection loop.
- *
- * The point of having this in the lab is to compare its wall-clock cost
- * against HAWK's pure-integer CDT walk honestly, without a hand-tuned
- * multiplier.
+ * Approximate integer sampler for the classroom timing comparison. It draws
+ * a continuous Box–Muller sample, rounds it and accepts it with a weight based
+ * on the rounding distance. The resulting integer distribution is approximate.
+ * Falcon's SamplerZ uses a discrete proposal and a separate rejection rule.
  */
 const FALCON_REF_SIGMA = 1.55;
 
@@ -297,16 +290,14 @@ export function sampleFalconStylePolynomial(n: number, sigma: number = FALCON_RE
 }
 
 /**
- * Honest model of one Falcon signing pass. Falcon's signing critical path
+ * Classroom model inspired by one Falcon signing pass. Falcon's signing path
  * is fast Fourier sampling: a recursive tree traversal over R[X]/(X^n+1)
  * where every node samples a discrete Gaussian and recombines via an FFT.
  * The total work is roughly O(n log n) Gaussian draws plus O(log n) FFT
  * passes plus a Babai-style rounding pass. That is what we cost here.
  *
- * This is intentionally not the production Falcon sampler. The point is
- * that the FALCON_REF_SIGMA leaf draw, the float FFT, and the rounding all
- * use real transcendentals and float arithmetic, so the wall-clock cost
- * scales the way the production code does.
+ * The leaf draws, FFT and rounding here exercise floating-point operations.
+ * Their measured costs describe this loop and are implementation-dependent.
  */
 export function simulateFalconFastFourierSamplingPass(
   n: number,
