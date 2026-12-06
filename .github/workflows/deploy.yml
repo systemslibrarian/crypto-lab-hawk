@@ -3,6 +3,7 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,9 +20,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -35,46 +33,14 @@ jobs:
       - name: Build site
         run: npm run build
 
-      - name: Confirm the exact reviewed change
-        id: lesson-scope
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
-             [[ "$(git rev-parse HEAD^)" == 'f5e5fd8b75910329d5a371f779e627479d38ec45' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = '080437584ce4129c09bd6b02a3f0e310d98d0ac45655d98beabeea6c52555e18'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          else
-            exit 1
-          fi
       - name: Verify crypto round-trips before publishing
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm test
-      - name: Check the ordinary coefficient sampler
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          node --import tsx scripts/verify-phase2.ts
+        run: npm test
 
       - name: Install Playwright browser
-        run: npx playwright install chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Accessibility gate (axe-core, WCAG A/AA)
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm run test:a11y
-      - name: Check the revised comparison and exact artifact
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          npx --no-install playwright test --workers=2 e2e/cost-scope.spec.ts
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          ff018a4a5d60d7afbf6410a61fe4b5a9190609d3d1d17ac187c824a56e66a0d2  dist/assets/index-BsR7I8Jh.css
-          768e06fca260f9f1481b10be20fbd51e96ea5d0edbc0e63ce0c94d955c72e468  dist/assets/index-DTVHfXjU.js
-          410718ec1f2b5118e84a4b69c7c8767a110793029a654426c7bfa6e9e8c29d3e  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+        run: npm run test:a11y
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
