@@ -71,7 +71,7 @@ function randomSignBit(): number {
 
 /**
  * Tail thresholds scaled to 2^64 for an educational sigma ~= 1.425.
- * A sampled magnitude is the number of thresholds exceeded.
+ * A sampled magnitude counts the thresholds strictly greater than the random word.
  *
  * Both tables below are tails of the SAME distribution — a centred discrete
  * Gaussian over all of Z — so they are near-identical. They are this lab's own

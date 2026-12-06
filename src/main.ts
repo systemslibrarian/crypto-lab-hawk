@@ -867,7 +867,7 @@ function cdtWalkMarkup(): string {
   if (!cdt) {
     return `
       <div class="status-card muted">
-        <p>Click "New random draw" to walk through a single CDT sample step by step: one 64-bit random word, seven threshold comparisons, an integer magnitude, and a sign bit.</p>
+        <p>Click "New random draw" to walk through a single CDT sample step by step: one 64-bit random word, seven threshold comparisons, an integer magnitude, and a sign bit for nonzero magnitudes.</p>
         <button class="primary-button" type="button" data-action="cdt-new">New random draw</button>
       </div>
     `;
@@ -877,7 +877,7 @@ function cdtWalkMarkup(): string {
   const compareValue = cdt.trace.randomWord;
   const visibleSteps = cdt.visibleSteps;
   const totalSteps = cdt.trace.steps.length;
-  const complete = visibleSteps >= totalSteps && cdt.revealedSign;
+  const complete = visibleSteps >= totalSteps && (cdt.revealedSign || cdt.trace.magnitude === 0);
 
   const stepCards = cdt.trace.steps
     .map((step, index) => {
@@ -920,7 +920,7 @@ function cdtWalkMarkup(): string {
         </div>
         <div class="cdt-controls">
           <button class="ghost-button" type="button" data-action="cdt-step" ${visibleSteps >= totalSteps ? 'disabled' : ''}>Step</button>
-          <button class="ghost-button" type="button" data-action="cdt-reveal-sign" ${visibleSteps < totalSteps || cdt.revealedSign ? 'disabled' : ''}>Reveal sign bit</button>
+          <button class="ghost-button" type="button" data-action="cdt-reveal-sign" ${visibleSteps < totalSteps || cdt.revealedSign || cdt.trace.magnitude === 0 ? 'disabled' : ''}>Reveal sign bit</button>
           <button class="ghost-button" type="button" data-action="cdt-fast">Run to end</button>
           <button class="primary-button" type="button" data-action="cdt-new">New random draw</button>
         </div>
@@ -928,7 +928,7 @@ function cdtWalkMarkup(): string {
       <ol class="cdt-steps">${stepCards}</ol>
       ${finalLine}
       ${cdtBellPanel(cdt)}
-      <p class="mini-note">Notice: every draw runs all seven comparisons. There is no early exit. That's why the algorithm has no data-dependent branch on its critical path.</p>
+      <p class="mini-note">Every draw visits all seven thresholds. The JavaScript still branches on comparison outcomes and skips the sign draw for zero. The fixed number of comparisons alone gives no constant-time guarantee.</p>
     </div>
   `;
 }
@@ -1993,7 +1993,7 @@ no transcendental functions anywhere</pre>
       <section class="exhibit" id="sampler-leakage-limits" aria-labelledby="sampler-leakage-title">
         <div class="section-heading">
           <h2 id="sampler-leakage-title">A fixed table walk can still leak power</h2>
-          <p>Traversing every table entry avoids timing differences from early exit. Intermediate values can still affect power consumption or electromagnetic emissions. <a href="https://opencryptology.org/2024/1248">An analysis of HAWK’s sampler</a> found exploitable power leakage on an unprotected device under favorable laboratory conditions. Implementation-specific changes reduced observed leakage in their setting. Physical resistance requires a validated countermeasure and testing on the target device.</p>
+          <p>Traversing every table entry avoids timing differences from early exit. Intermediate values can still affect power consumption or electromagnetic emissions. <a href="https://opencryptology.org/2024/1248">An analysis of HAWK’s sampler</a> found exploitable power leakage on an unprotected device under favorable laboratory conditions. Their implementation-specific changes reduced measured leakage on that device, with residual leakage still detectable. The changes did not provide a proved countermeasure. Physical resistance requires a validated countermeasure and testing on the target device.</p>
           <p id="sampler-study-scope"><a href="https://doi.org/10.1145/3830454.3846757">Chi, Lee and Lee’s HAWK-1024 preprint</a>
           reports measurements on one fixed key. The authors separately tested many generated keys using supplied sampler information
           and simulated independent sign errors. The simulated error rates describe their test model. Real measurement errors
@@ -2659,6 +2659,7 @@ function bindEvents(): void {
 
   document.querySelector<HTMLButtonElement>('[data-action="cdt-new"]')?.addEventListener('click', () => {
     state.cdt = { trace: traceDiscreteGaussian(DISCRETE_GAUSSIAN_TABLE_T1), visibleSteps: 0, revealedSign: false, counted: false };
+    setPendingFocus('[data-action="cdt-step"]');
     setLiveMessage('New CDT draw ready. Step through the seven threshold comparisons.');
     render();
   });
@@ -2670,7 +2671,15 @@ function bindEvents(): void {
     if (state.cdt.visibleSteps < state.cdt.trace.steps.length) {
       state.cdt.visibleSteps += 1;
       const step = state.cdt.trace.steps[state.cdt.visibleSteps - 1];
-      setLiveMessage(`Threshold ${step.thresholdIndex}: word ${step.isLess ? 'is less than' : 'is at least'} T[${step.thresholdIndex}], magnitude ${step.magnitudeAfter}.`);
+      const lastStep = state.cdt.visibleSteps === state.cdt.trace.steps.length;
+      if (lastStep && state.cdt.trace.magnitude === 0) {
+        recordCdtSample();
+        setPendingFocus('[data-action="cdt-new"]');
+        setLiveMessage('Walk complete. Sample value 0 needs no sign bit.');
+      } else {
+        setPendingFocus(lastStep ? '[data-action="cdt-reveal-sign"]' : '[data-action="cdt-step"]');
+        setLiveMessage(`Threshold ${step.thresholdIndex}: word ${step.isLess ? 'is less than' : 'is at least'} T[${step.thresholdIndex}], magnitude ${step.magnitudeAfter}.`);
+      }
       render();
     }
   });
@@ -2682,6 +2691,7 @@ function bindEvents(): void {
     state.cdt.visibleSteps = state.cdt.trace.steps.length;
     state.cdt.revealedSign = true;
     recordCdtSample();
+    setPendingFocus('[data-action="cdt-new"]');
     setLiveMessage(`Walk complete. Sample value ${state.cdt.trace.sample}.`);
     render();
   });
@@ -2692,6 +2702,7 @@ function bindEvents(): void {
     }
     state.cdt.revealedSign = true;
     recordCdtSample();
+    setPendingFocus('[data-action="cdt-new"]');
     setLiveMessage(`Sign bit revealed. Sample value ${state.cdt.trace.sample}.`);
     render();
   });

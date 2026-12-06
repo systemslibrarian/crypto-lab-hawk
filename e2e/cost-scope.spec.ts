@@ -58,3 +58,59 @@ test('the HAWK quiz distinguishes the key relation from the unforgeability claim
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+test('the sampler completes zero without a sign draw and discloses its timing limits', async ({ page }) => {
+  await page.addInitScript(() => {
+    // Keep the independent startup signing self-test pending.
+    SubtleCrypto.prototype.digest = () => new Promise(() => {});
+    const random = Crypto.prototype.getRandomValues;
+    const leadingThreshold = 13274277035441303552n;
+    let draws = 0;
+    Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(values: T): T {
+      if (values instanceof Uint32Array && values.length === 2) {
+        // Startup example, a word equal to T[0], then the word just below T[0].
+        const word = leadingThreshold - BigInt(draws++ >= 2);
+        values[0] = Number(word >> 32n);
+        values[1] = Number(word & 0xffffffffn);
+        return values;
+      }
+      if (values instanceof Uint8Array && values.length === 1) {
+        values[0] = 1;
+        return values;
+      }
+      return random.call(this, values) as T;
+    };
+  });
+  await page.goto('.');
+  const sampler = page.locator('#exhibit-gaussian');
+  const newDraw = sampler.getByRole('button', { name: 'New random draw' });
+  const step = sampler.getByRole('button', { name: 'Step', exact: true });
+  const reveal = sampler.getByRole('button', { name: 'Reveal sign bit' });
+  await expect(sampler.locator('.cdt-aggregate')).toHaveCount(0);
+  await newDraw.press('Enter');
+  for (let index = 0; index < 7; index += 1) {
+    await expect(step).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 0 (zero needs no sign bit) = 0');
+  await expect(reveal).toBeDisabled();
+  await expect(newDraw).toBeFocused();
+  await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 1');
+  await sampler.getByRole('button', { name: 'Run to end' }).click();
+  await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 1');
+  await newDraw.press('Enter');
+  for (let index = 0; index < 7; index += 1) {
+    await expect(step).toBeFocused();
+    await page.keyboard.press('Enter');
+  }
+  await expect(reveal).toBeEnabled();
+  await expect(reveal).toBeFocused();
+  await reveal.click();
+  await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 1 × -1 = -1');
+  await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 2');
+  await expect(sampler.locator('.cdt-shell')).toContainText('alone gives no constant-time guarantee');
+  await expect(page.locator('#sampler-leakage-limits')).toContainText('residual leakage still detectable');
+  const scan = await new AxeBuilder({ page }).include('#sampler-leakage-limits')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
