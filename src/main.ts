@@ -224,15 +224,15 @@ const quizQuestions: QuizQuestion[] = [
   },
   {
     id: 'q-hardness',
-    prompt: 'HAWK’s security rests primarily on which assumption?',
+    prompt: 'What are the roles of module-LIP and omSVP in HAWK?',
     options: [
-      'Factoring large integers.',
-      'The discrete logarithm problem.',
-      'The Lattice Isomorphism Problem (module-LIP).',
-      'The hardness of inverting SHA-256.',
+      'Module-LIP describes the one-more forgery problem and omSVP describes the key structure.',
+      'Both terms describe the same key-recovery problem.',
+      'Module-LIP describes the key structure. The v1.1 unforgeability reduction uses omSVP.',
+      'Both terms describe hashing a message to a signing target.',
     ],
     correct: 2,
-    explain: 'HAWK is built on module-LIP: its public key is the Gram matrix Q of a secret short basis, and breaking it means finding the isometry that hands a short basis back. Only a short basis lets you sign. How hard that recovery actually is moved in July 2026 — see the next question.',
+    explain: 'The module lattice isomorphism problem describes the public Gram matrix and secret short basis relation. HAWK v1.1 reduces strong unforgeability to the one-more approximate shortest vector problem (omSVP), under its stated assumptions. The classroom model demonstrates the verification identity.',
   },
   {
     id: 'q-automorphism',
@@ -1754,7 +1754,7 @@ function quizMarkup(): string {
             cls += ' quiz-answer';
           }
           return `
-            <button class="${cls}" type="button" role="radio" aria-checked="${selected}" data-quiz="${question.id}" data-quiz-option="${oIndex}" ${hasAnswer ? 'disabled' : ''}>
+            <button class="${cls}" type="button" data-quiz="${question.id}" data-quiz-option="${oIndex}" ${hasAnswer ? 'disabled' : ''}>
               <span class="quiz-marker" aria-hidden="true"></span>
               <span>${escapeHtml(option)}</span>
             </button>`;
@@ -1762,13 +1762,13 @@ function quizMarkup(): string {
         .join('');
 
       const feedback = hasAnswer
-        ? `<p class="quiz-feedback ${chosen === question.correct ? 'good' : 'bad'}">${chosen === question.correct ? 'Correct. ' : 'Not quite. '}${escapeHtml(question.explain)}</p>`
+        ? `<p tabindex="-1" data-quiz-feedback="${question.id}" class="quiz-feedback ${chosen === question.correct ? 'good' : 'bad'}">${chosen === question.correct ? 'Correct. ' : 'Not quite. '}${escapeHtml(question.explain)}</p>`
         : '';
 
       return `
         <fieldset class="quiz-question">
           <legend><span class="quiz-q-index">Q${qIndex + 1}.</span> ${escapeHtml(question.prompt)}</legend>
-          <div class="quiz-options" role="radiogroup" aria-label="Answer choices for question ${qIndex + 1}">${options}</div>
+          <div class="quiz-options">${options}</div>
           ${feedback}
         </fieldset>`;
     })
@@ -2769,16 +2769,13 @@ function bindEvents(): void {
         return;
       }
       state.quiz.answers[id] = option;
-      const question = quizQuestions.find((entry) => entry.id === id);
-      const correct = question?.correct === option;
       if (Object.keys(state.quiz.answers).length === quizQuestions.length) {
         state.quiz.score = quizQuestions.reduce(
           (sum, entry) => sum + (state.quiz.answers[entry.id] === entry.correct ? 1 : 0),
           0,
         );
       }
-      setLiveMessage(`${correct ? 'Correct.' : 'Not quite.'} ${question?.explain ?? ''}`);
-      setPendingFocus(`[data-quiz="${id}"][data-quiz-option="${option}"]`);
+      setPendingFocus(`[data-quiz-feedback="${id}"]`);
       render();
     });
   });

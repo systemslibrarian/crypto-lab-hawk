@@ -36,3 +36,25 @@ test('the comparison identifies padded Falcon and separates coefficient work fro
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(result.violations).toEqual([]);
 });
+
+
+test('the HAWK quiz distinguishes the key relation from the unforgeability claim', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    SubtleCrypto.prototype.digest = () => new Promise(() => {});
+  });
+  await page.goto('.');
+  const question = page.locator('fieldset.quiz-question').filter({ hasText: 'What are the roles of module-LIP and omSVP in HAWK?' });
+  const answer = question.getByRole('button', { name: /v1.1 unforgeability reduction uses omSVP/ });
+  await answer.press('Enter');
+  const feedback = question.locator('.quiz-feedback');
+  await expect(feedback).toBeFocused();
+  await expect(feedback).toContainText('reduces strong unforgeability to the one-more approximate shortest vector problem');
+  await expect(feedback).toContainText('under its stated assumptions');
+  await expect(feedback).toContainText('classroom model demonstrates the verification identity');
+  await page.keyboard.press('Tab');
+  await expect(page.locator('[data-quiz="q-automorphism"]').first()).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#quiz')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
