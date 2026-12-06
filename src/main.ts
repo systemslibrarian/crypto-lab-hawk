@@ -173,7 +173,7 @@ const compareRows: CompareRow[] = [
   { dimension: 'Signing sampler', falcon: 'Precision-sensitive lattice Gaussian', mldsa: 'Uniform + rejection', hawk: 'Integer Gaussian over Z (CDT)' },
   { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (4.25 / 5.1 / 3.85 expected attempts for 44 / 65 / 87)', hawk: 'Rare (norm bound only)' },
   { dimension: 'Rejection inside the signing draw?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'No (the outer loop rejects candidates)', hawk: 'No (fixed table walk)' },
-  { dimension: 'Constant-time posture', falcon: 'Hard to achieve', mldsa: 'Variable signing attempt count', hawk: 'Fixed sampler traversal' },
+  { dimension: 'Timing considerations', falcon: 'Hard to achieve', mldsa: 'Variable signing attempt count', hawk: 'Fixed coefficient traversal; signing may retry' },
   { dimension: 'Standardization', falcon: 'FIPS 206 (in progress)', mldsa: 'FIPS 204 (standard)', hawk: 'Withdrawn (July 2026)' },
   { dimension: 'Best 2026 key-recovery result', falcon: 'No comparable result', mldsa: 'No comparable result', hawk: 'HAWK-512: 2¹⁵⁰ → ≤2¹⁰⁸ gates' },
 ];
@@ -184,7 +184,7 @@ const glossary: GlossaryTerm[] = [
   { slug: 'automorphism', term: 'Galois automorphism (τ)', short: 'A symmetry of the number field that HAWK’s public key turns out to expose — the basis of the 2026 attack.', full: 'HAWK works over the cyclotomic field Q(ζ) for a power-of-two root of unity ζ. That field has symmetries (Galois automorphisms) that permute its elements while preserving arithmetic. Every prior module-LIP attack used only one of them, complex conjugation. Straznickas and Weis used a second, τ: ζ ↦ −ζ, and showed that the public Gram matrix Q alone pins down the τ-cocycle V = B⁻¹τ(B) as the shortest vector of a publicly computable lattice of rank n. That lattice is near-hypercubic, so a known reduction finds V with shortest-vector calls in dimension n/2 + 1 instead of the full-rank search HAWK’s parameters were sized against — reducing the dimension of the underlying search. The dimension and the estimated work factor measure different things.' },
   { slug: 'omsvp', term: 'omSVP', short: 'One-more Short Vector Problem — HAWK’s second supporting assumption.', full: 'The one-more Short Vector Problem (omSVP) is the assumption that, even after seeing many HAWK signatures, an attacker cannot produce one more short lattice vector of the kind a valid signature reveals. It backs HAWK’s unforgeability alongside module-LIP.' },
   { slug: 'ntru', term: 'NTRU', short: 'A ring-based lattice family; Falcon’s keys solve an NTRU equation.', full: 'NTRU is a family of lattice problems built over polynomial rings. Falcon’s key generation must solve the NTRU equation f·G − g·F = q, which can fail for a sampled basis and force a retry. HAWK reuses NTRU-style structure but leans on the Lattice Isomorphism Problem for its security.' },
-  { slug: 'discrete-gaussian', term: 'Discrete Gaussian', short: 'A bell-curve distribution sampled over the integers instead of the reals.', full: 'A discrete Gaussian assigns each integer k a probability proportional to exp(−k² / 2σ²). Lattice signatures need samples from this distribution so the signature leaks nothing about the secret basis. HAWK samples it over Z with fixed integer tables; Falcon samples a Gaussian over a lattice with carefully controlled numerical precision; reference implementations use floating point, and fixed-point alternatives exist.' },
+  { slug: 'discrete-gaussian', term: 'Discrete Gaussian', short: 'A bell-curve distribution sampled over the integers instead of the reals.', full: 'A discrete Gaussian assigns each integer k a probability proportional to exp(−k² / 2σ²). In HAWK and Falcon, the signing distribution is designed to limit what signatures reveal about the secret basis. That depends on how the scheme samples and uses the distribution. HAWK samples it over Z with fixed integer tables; Falcon samples a Gaussian over a lattice with carefully controlled numerical precision; reference implementations use floating point, and fixed-point alternatives exist.' },
   { slug: 'cdt', term: 'CDT', short: 'Cumulative Distribution Table — sample by comparing one random word to fixed thresholds.', full: 'A Cumulative Distribution Table stores the running probability thresholds of a distribution. To sample, you draw one uniform random word and count how many thresholds it falls under — that count is the magnitude. The fixed table traversal avoids timing differences from early exit. Overall timing and physical leakage still depend on the implementation.' },
   { slug: 'rejection-sampling', term: 'Rejection sampling', short: 'Draw a candidate, accept or retry — so the loop count (and timing) varies.', full: 'Rejection sampling proposes a candidate and accepts it with some probability, retrying otherwise. ML-DSA’s signing uses it as an outer loop and averages a few iterations, which makes signing time data-dependent. Falcon restarts too, in two places: its Sign (Falcon specification, Algorithm 10) wraps the sampler in a loop that retries while the candidate signature\'s norm exceeds the bound, and wraps that in a second loop that retries whenever the compressed signature does not fit the fixed signature length. Its SamplerZ rejects internally as well — the Falcon-style sampler raced in Exhibit 2 is a genuine `while (true)` accept/reject loop for exactly that reason. HAWK is the one design here whose sampler is a fixed table walk with no accept/reject at all; its signing still restarts if the resulting vector overshoots the length bound.' },
   { slug: 'constant-time', term: 'Constant-time', short: 'Keeps control flow and memory access independent of secret data.', full: 'A constant-time implementation aims to keep timing independent of secret inputs. HAWK scans fixed tables when drawing a signing coefficient. That property of a draw does not establish a timing guarantee for a whole signature or a browser implementation.' },
@@ -1897,15 +1897,15 @@ function render(): void {
         <div class="comparison-strip">
           <article>
             <span>Published signature sizes</span>
-            <strong>Falcon-512 666 B | ML-DSA-44 2,420 B | HAWK-512 555 B</strong>
+            <strong>Falcon-512 666 B (padded) | ML-DSA-44 2,420 B | HAWK-512 555 B</strong>
           </article>
           <article>
             <span>Signing posture</span>
             <strong>Falcon: precision-sensitive sampling | ML-DSA: rejection loop | HAWK: fixed coefficient draws, possible signing restart</strong>
           </article>
           <article>
-            <span>Constant-time posture</span>
-            <strong>Falcon: demanding sampler hardening | ML-DSA: variable attempt count | HAWK: fixed coefficient table traversal</strong>
+            <span>Timing considerations</span>
+            <strong>Falcon: demanding sampler hardening | ML-DSA: variable attempt count | HAWK: fixed coefficient table traversal, possible signing restart</strong>
           </article>
         </div>
         ${schemeDetailMarkup()}
