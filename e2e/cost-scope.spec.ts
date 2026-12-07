@@ -93,6 +93,8 @@ test('the sampler completes zero without a sign draw and discloses its timing li
     await page.keyboard.press('Enter');
   }
   await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 0 (zero needs no sign bit) = 0');
+  await expect(sampler.locator('.cdt-bell')).toContainText('After 7 of 7 comparisons, the word is strictly below 0');
+  await expect(sampler.locator('.cdt-bell-tick-selected')).toHaveText('0');
   await expect(reveal).toBeDisabled();
   await expect(newDraw).toBeFocused();
   await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 1');
@@ -111,6 +113,39 @@ test('the sampler completes zero without a sign draw and discloses its timing li
   await expect(sampler.locator('.cdt-shell')).toContainText('alone gives no constant-time guarantee');
   await expect(page.locator('#sampler-leakage-limits')).toContainText('residual leakage still detectable');
   const scan = await new AxeBuilder({ page }).include('#sampler-leakage-limits')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
+test('the bell curve includes and marks the most extreme table output', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    SubtleCrypto.prototype.digest = () => new Promise(() => {});
+    const random = Crypto.prototype.getRandomValues;
+    Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(values: T): T {
+      if (values instanceof Uint32Array && values.length === 2) {
+        values.fill(0);
+        return values;
+      }
+      if (values instanceof Uint8Array && values.length === 1) {
+        values[0] = 1;
+        return values;
+      }
+      return random.call(this, values) as T;
+    };
+  });
+  await page.goto('./#exhibit-gaussian');
+  const sampler = page.locator('#exhibit-gaussian');
+  await sampler.getByRole('button', { name: 'New random draw' }).click();
+  await sampler.getByRole('button', { name: 'Run to end' }).click();
+  await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 7 × -1 = -7');
+  await expect(sampler.locator('.cdt-bell')).toContainText('After 7 of 7 comparisons, the word is strictly below 7');
+  await expect(sampler.locator('.cdt-bell-tick-selected')).toHaveText('-7');
+  await expect(sampler.locator('.cdt-aggregate')).toContainText('Latest landed at k = -7');
+  await expect(sampler.locator('.hist-axis-ticks')).toContainText('-7');
+  await sampler.getByRole('button', { name: /Sample both distributions/ }).click();
+  await expect(sampler.locator('.hist-bars title')).toHaveText('k=-7, observed=100.00%');
+  const scan = await new AxeBuilder({ page }).include('.cdt-section')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });

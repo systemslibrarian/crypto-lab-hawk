@@ -188,8 +188,8 @@ export function sampleGaussianPolynomial(
 }
 
 /**
- * Closed-form theoretical PMF of the centered discrete Gaussian over Z at sigma.
- * Useful for overlaying the expected curve on the observed histogram.
+ * Centered discrete Gaussian reference weights at sigma, normalized over the
+ * displayed integer range rather than over all of Z.
  */
 export function discreteGaussianPmf(sigma: number, span: number): Array<[number, number]> {
   const denomTwoSigmaSq = 2 * sigma * sigma;

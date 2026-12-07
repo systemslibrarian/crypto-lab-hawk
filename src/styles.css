@@ -738,6 +738,11 @@ blockquote footer {
   fill: var(--muted);
 }
 
+.cdt-bell-tick-selected {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .cdt-track-axis {
   stroke: var(--line);
   stroke-width: 1.5;

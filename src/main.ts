@@ -497,7 +497,7 @@ function svgHistogram(
       </svg>
       <figcaption class="histogram-caption">
         ${observedChip}
-        <span class="legend-chip"><span class="swatch swatch-theory" aria-hidden="true"></span>Theoretical PMF at sigma=${EXPECTED_SIGMA}</span>
+        <span class="legend-chip"><span class="swatch swatch-theory" aria-hidden="true"></span>Gaussian reference over the shown range, σ=${EXPECTED_SIGMA}</span>
       </figcaption>
     </figure>
   `;
@@ -526,7 +526,7 @@ function gaussianMarkup(): string {
     // skimming learner sees the bell-curve target the sampler is aiming at,
     // instead of an empty card. The real observed histogram overlays on top
     // once "Sample both distributions" is pressed.
-    const previewPmf = discreteGaussianPmf(EXPECTED_SIGMA, 6);
+    const previewPmf = discreteGaussianPmf(EXPECTED_SIGMA, DISCRETE_GAUSSIAN_TABLE_T1.length);
     return `
       <div class="status-card muted">
         <p>Time this lab’s integer table sampler and floating-point Box–Muller example. The plot shows the theoretical target for the lab’s table sampler. Running the comparison adds that sampler’s observed counts.</p>
@@ -767,7 +767,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
-  const pmf = discreteGaussianPmf(EXPECTED_SIGMA, 6);
+  const pmf = discreteGaussianPmf(EXPECTED_SIGMA, cdt.trace.table.length);
   const xs = pmf.map(([k]) => k);
   const xMin = xs[0];
   const xMax = xs[xs.length - 1];
@@ -803,8 +803,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
     })
     .join('');
 
-  // Shade the tail region |k| >= highlightMag+? : we shade bars strictly beyond
-  // the reached magnitude to show "the word sat this far out in the tail".
+  // Include both sides from the magnitude reached so far to the table endpoints.
   const tailShade = highlightMag > 0
     ? pmf
         .filter(([k]) => Math.abs(k) >= highlightMag)
@@ -816,7 +815,10 @@ function cdtBellPanel(cdt: CdtWalkState): string {
     : '';
 
   const xTicks = pmf
-    .map(([k]) => `<text x="${xScale(k).toFixed(1)}" y="${(pad.top + plotH + 16).toFixed(1)}" text-anchor="middle" class="cdt-bell-tick">${k}</text>`)
+    .map(([k]) => {
+      const selected = signed ? k === signedK : Math.abs(k) === highlightMag;
+      return `<text x="${xScale(k).toFixed(1)}" y="${(pad.top + plotH + 16).toFixed(1)}" text-anchor="middle" class="cdt-bell-tick${selected ? ' cdt-bell-tick-selected' : ''}">${k}</text>`;
+    })
     .join('');
 
   // Bottom probability track: word fraction vs thresholds crossed so far.
@@ -839,11 +841,9 @@ function cdtBellPanel(cdt: CdtWalkState): string {
     })
     .join('');
 
-  const needleX = f <= maxTail ? pScale(f) : trackX1;
+  const needleX = pScale(f);
   const needle = `<line x1="${needleX.toFixed(1)}" y1="${(trackY - 14).toFixed(1)}" x2="${needleX.toFixed(1)}" y2="${(trackY + 14).toFixed(1)}" class="cdt-track-needle"/>`;
-  const wordLabel = f > maxTail
-    ? 'word fraction is past every threshold → magnitude 0 (center of the bell)'
-    : `word fraction ${(f * 100).toFixed(2)}% falls under ${highlightMag} threshold${highlightMag === 1 ? '' : 's'} → |magnitude| = ${highlightMag}`;
+  const wordLabel = `After ${visible} of ${table.length} comparisons, the word is strictly below ${highlightMag} of the thresholds checked.`;
 
   return `
     <figure class="cdt-bell" aria-label="Discrete Gaussian bell curve showing how many thresholds the random word falls under equals its magnitude">
@@ -857,7 +857,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
         <g class="cdt-track-thresholds">${thresholdMarks}</g>
         ${needle}
       </svg>
-      <p class="mini-note">${wordLabel}. The taller central bars are the common small outputs; the shaded tail shows where this particular word landed. Each threshold you step past is one more tail region the word cleared.</p>
+      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The curve shows the Gaussian reference over the table’s possible outputs; the highlighted tick marks the current result.</p>
     </figure>
   `;
 }
@@ -1707,7 +1707,7 @@ function cdtAggregateMarkup(): string {
   const last = samples[samples.length - 1];
   return `
     <div class="cdt-aggregate" aria-live="polite">
-      <p class="mini-note">Your hand-drawn samples so far: <strong>${samples.length}</strong>. Latest landed at k = ${last > 0 ? `+${last}` : last}. Each draw above is one bar here — run a few thousand and this shape converges to the smooth theoretical curve plotted in the histogram.</p>
+      <p class="mini-note">Your hand-drawn samples so far: <strong>${samples.length}</strong>. Latest landed at k = ${last > 0 ? `+${last}` : last}. Each bar counts draws with that value. Over many independent draws, the proportions approach the probabilities encoded in this finite table.</p>
       <div class="cdt-tally" role="img" aria-label="Tally of ${samples.length} hand-drawn CDT samples by value">${bars}</div>
     </div>
   `;
@@ -2133,10 +2133,8 @@ async function runGaussianDemo(): Promise<void> {
     const falconSampleMs = performance.now() - falconStart;
 
     const stats = analyzeSampleDistribution(samples);
-    const histogram = Array.from(stats.histogram.entries())
-      .filter(([value]) => value >= -6 && value <= 6)
-      .sort((left, right) => left[0] - right[0]);
-    const pmf = discreteGaussianPmf(EXPECTED_SIGMA, 6);
+    const histogram = Array.from(stats.histogram.entries()).sort((left, right) => left[0] - right[0]);
+    const pmf = discreteGaussianPmf(EXPECTED_SIGMA, DISCRETE_GAUSSIAN_TABLE_T1.length);
 
     state.gaussian = {
       mean: stats.mean,
