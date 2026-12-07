@@ -15,6 +15,23 @@ async function pauseSigningSelfTest(page: Page): Promise<void> {
   });
 }
 
+test('classroom signing distinguishes the parity check and historical parameter label', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await pauseSigningSelfTest(page);
+  await page.goto('./#exhibit-signing');
+  const panel = page.locator('#exhibit-signing');
+  await expect(panel).toContainText('sampled parity bases that fail the mod-2 invertibility check');
+  await expect(panel.locator('#message-help')).toContainText('does not solve the reference HAWK NTRU equation');
+  await panel.locator('[data-role="message-input"]').fill('Fictional library notice');
+  await panel.locator('[data-action="run-signing"]').click();
+  const stats = panel.getByRole('group', { name: 'Signing statistics' });
+  await expect(stats).toContainText('Historical parameter label', { timeout: 20_000 });
+  await expect(stats).toContainText('PASS');
+  const scan = await new AxeBuilder({ page }).include('#exhibit-signing')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('signature size comparisons identify the parameter sets and signing attempts', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 });
   await pauseSigningSelfTest(page);
@@ -75,7 +92,7 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
   await expect(history).toContainText('July reduction is unconditional');
   await expect(history.getByRole('heading', { name: 'Scope of the July result' })).toBeVisible();
   await expect(history).toContainText('no NIST HAWK standard was published');
-  await expect(history).toContainText('gate counts in the table use a cost model');
+  await expect(history).toContainText('The total gate counts use the AGPS20 cost model');
   await expect(history).toContainText('small classroom dimensions');
   await expect(page.locator('meta[name="description"]')).toHaveAttribute(
     'content', /small-dimensional model/,

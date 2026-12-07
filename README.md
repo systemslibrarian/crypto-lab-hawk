@@ -149,7 +149,7 @@ The lab opens with a five-step guided path, then six exhibits: the three lattice
   reports measurements on one fixed key and separate controlled tests with many generated keys.
   Its noisy-sign trials use simulated independent errors. Real measurement errors may be
   correlated or biased, so those trials do not measure physical robustness.
-- Key generation can fail in real HAWK because the NTRU equation may not solve for a sampled basis. This demo preserves that retry story in educational form.
+- Reference HAWK key generation attempts the NTRU equation. The browser instead checks invertibility of its sampled parity basis modulo 2. That check can require retries and does not establish that the integer basis is unimodular.
 - Signature restart is rare in HAWK and modeled here as a rare event, but the full reference implementation details are more nuanced than this browser version.
 
 ## Real-World Usage

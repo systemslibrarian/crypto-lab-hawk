@@ -611,7 +611,7 @@ function signingMarkup(): string {
   if (!state.signing) {
     return `
       <div class="status-card muted">
-        <p>Generate a HAWK keypair, sign the current message, and watch the round-trip complete with a verification check. The signature, byte sizes, and rejected NTRU bases all surface below.</p>
+        <p>Generate a classroom keypair and check an ordinary signature. The results show the encoded sizes and any sampled parity bases that fail the mod-2 invertibility check.</p>
       </div>
     `;
   }
@@ -654,7 +654,7 @@ function signingMarkup(): string {
         <strong>${formatBytes(params.publicKeyBytes)}</strong>
       </article>
       <article class="metric-card accent-green">
-        <span>Security level</span>
+        <span>Historical parameter label</span>
         <strong>${params.securityLevel}</strong>
       </article>
     </div>
@@ -1982,7 +1982,7 @@ no transcendental functions anywhere</pre>
           <textarea id="message-input" data-role="message-input" rows="3" aria-describedby="message-help">${escapeHtml(state.message)}</textarea>
           <div class="panel-actions">
             <button class="primary-button" type="button" data-action="run-signing" ${state.busySigning ? 'disabled' : ''} aria-busy="${state.busySigning}">${state.busySigning ? 'Signing...' : `Generate HAWK-${state.paramSet} keypair and sign`}</button>
-            <span class="mini-note" id="message-help">Signing hits the message coset in a single mod-2 solve, with no accept/reject inside the solve itself; it restarts with a fresh salt only when the resulting coset vector exceeds the length bound, which at the default bound never happens (see the acceptance-bound slider below). Keygen retries when the parity basis is not invertible mod 2 (the demo’s NTRU-solvability condition).</span>
+            <span class="mini-note" id="message-help">Signing hits the message coset in a single mod-2 solve. It can restart with a fresh salt when the resulting vector exceeds the length bound. Key generation checks parity-basis invertibility. This check does not solve the reference HAWK NTRU equation or establish an integer-unimodular basis.</span>
           </div>
         </div>
         ${signingMarkup()}

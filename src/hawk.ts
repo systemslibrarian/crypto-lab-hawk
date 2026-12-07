@@ -364,7 +364,7 @@ function keygenFailureReason(
   parityInverse: ReturnType<typeof invertParityBasis>,
 ): string | null {
   if (!parityInverse) {
-    return 'NTRU solve failed: the sampled basis is singular mod 2 (det not a unit)';
+    return 'Parity check failed: the sampled basis is singular mod 2';
   }
   return null;
 }
@@ -428,7 +428,7 @@ export async function hawkKeygen(
     const parityInverse = invertParityBasis(fB, gB, FB, GB);
     const failure = keygenFailureReason(parityInverse);
     if (failure || !parityInverse) {
-      onAttempt?.(attempt, failure ?? 'NTRU solve failed');
+      onAttempt?.(attempt, failure ?? 'Parity check failed');
       continue;
     }
 
