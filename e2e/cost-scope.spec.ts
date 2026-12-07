@@ -149,3 +149,21 @@ test('the bell curve includes and marks the most extreme table output', async ({
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
+
+test('the HAWK timeline and deployment guidance retain the paper’s bounds and scope', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    SubtleCrypto.prototype.digest = () => new Promise(() => {});
+  });
+  await page.goto('.');
+  const timeline = page.locator('.timeline-alert').filter({ hasText: '28 July 2026' });
+  await expect(timeline).toContainText('modeled bound');
+  await expect(timeline).toContainText('measured recoveries only at HAWK-256');
+  const guidance = page.locator('#exhibit-deploy .accent-purple');
+  await expect(guidance).toContainText('with p an odd prime');
+  await expect(guidance).toContainText('still needs its own security analysis');
+  await expect(guidance.getByRole('link', { name: 'Theorem 7.1' })).toBeVisible();
+  const scan = await new AxeBuilder({ page }).include('.timeline').include('#exhibit-deploy .accent-purple')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});

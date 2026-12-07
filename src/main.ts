@@ -175,7 +175,7 @@ const compareRows: CompareRow[] = [
   { dimension: 'Rejection inside the signing draw?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'No (the outer loop rejects candidates)', hawk: 'No (fixed table walk)' },
   { dimension: 'Timing considerations', falcon: 'Hard to achieve', mldsa: 'Variable signing attempt count', hawk: 'Fixed coefficient traversal; signing may retry' },
   { dimension: 'Standardization', falcon: 'FIPS 206 (in progress)', mldsa: 'FIPS 204 (standard)', hawk: 'Withdrawn (July 2026)' },
-  { dimension: 'Best 2026 key-recovery result', falcon: 'No comparable result', mldsa: 'No comparable result', hawk: 'HAWK-512: 2¹⁵⁰ → ≤2¹⁰⁸ gates' },
+  { dimension: 'Best 2026 key-recovery result', falcon: 'No comparable result', mldsa: 'No comparable result', hawk: 'HAWK-512: published estimate 2¹⁵⁰, revised modeled bound ≤2¹⁰⁸ gates' },
 ];
 
 const glossary: GlossaryTerm[] = [
@@ -2027,7 +2027,7 @@ no transcendental functions anywhere</pre>
           </article>
           <article class="timeline-alert">
             <span>28 July 2026</span>
-            <p>Straznickas and Weis reduce HAWK-<em>n</em> key recovery to SVP in dimension n/2 + 1, cutting HAWK-512 from 2¹⁵⁰ to ≤2¹⁰⁸ gates. Disclosed to the designers in June, published in July. <a href="#cryptanalysis-2026">See Exhibit 1.5</a>.</p>
+            <p>Straznickas and Weis reduce HAWK-<em>n</em> key recovery to SVP in dimension n/2 + 1, The authors revise HAWK-512’s modeled bound from the specification’s 2¹⁵⁰ to ≤2¹⁰⁸ gates under the AGPS20 cost model. The July paper reports measured recoveries only at HAWK-256. Disclosed to the designers in June, published in July. <a href="#cryptanalysis-2026">See Exhibit 1.5</a>.</p>
           </article>
           <article class="timeline-alert">
             <span>29 July 2026</span>
@@ -2057,7 +2057,7 @@ no transcendental functions anywhere</pre>
           </article>
           <article class="advice-card accent-purple">
             <h3>If you care about FHE or MPC</h3>
-            <p>HAWK's integer-only structure is still worth studying, and the attack does not condemn it: what fell was the choice of power-of-two cyclotomic ring, not integer-only signing. Conductors p^k and 2p^k evade the construction entirely.</p>
+            <p>HAWK’s reference signing arithmetic and its ring choice are separate design decisions. For conductors <code>p<sup>k</sup></code> or <code>2p<sup>k</sup></code> with <code>p</code> an odd prime, the Galois involution required by this reduction is absent. A design over another ring still needs its own security analysis. See <a href="https://assets.claude.com/e8d50c167ad47beeb03d6109a4a484be95cb38ea.pdf#page=13">Theorem 7.1</a>.</p>
           </article>
         </div>
         <h3 class="cross-links-heading">Related crypto-lab notebooks</h3>
