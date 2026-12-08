@@ -33,7 +33,7 @@ The verification path is a genuine, integer-only lattice round-trip, not a force
 
 This is the one thing to know before using this repo to teach unforgeability: **it cannot.** `hawkSign` takes the private key as an argument but reads nothing from it that the public key does not already publish — the parity basis B mod 2, which keygen ships verbatim as `publicKey.basisMod2`, and the Gram matrix Q. So anyone holding only the public key can recompute identical signature coordinates and the unmodified verifier accepts them. Exhibit 3 has a **Forge with only the public key** button that does exactly this, live, and the on-load self-test asserts the forgery succeeds.
 
-Fixing it properly is not a small edit. It would need keygen to solve the NTRU equation f·G − g·F = 1 so that B is unimodular and B⁻¹ is an integer matrix, and it would need the public key to drop the parity basis, with the verifier instead recovering the signature's coset by a rational rounding step against q00/q01 — floating-point ring arithmetic that this integer-only build deliberately avoids. This build samples f, g, F, G independently, so it does neither.
+The reference key generator solves f·G − g·F = 1 in the integer polynomial ring modulo Xⁿ + 1, so the private basis has an integer inverse. The classroom checks only invertibility mod 2. The reference verifier uses rounded values derived from q00 and q01 and implements verification with integer arithmetic. See [HAWK v1.1 §§3.1.1, 3.4 and 3.6](https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=14).
 
 ### The sampler gap is measured, not asserted
 

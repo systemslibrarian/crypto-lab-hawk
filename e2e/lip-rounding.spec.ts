@@ -22,6 +22,10 @@ test('classroom signing distinguishes the parity check and historical parameter 
   const panel = page.locator('#exhibit-signing');
   await expect(panel).toContainText('sampled parity bases that fail the mod-2 invertibility check');
   await expect(panel.locator('#message-help')).toContainText('does not solve the reference HAWK NTRU equation');
+  const scope = page.locator('.transparency');
+  await expect(scope).toContainText('f·G − g·F = 1 modulo X');
+  await expect(scope).toContainText('A constant determinant of 3 passes the parity check');
+  await expect(scope).not.toContainText('f·G − g·F = q');
   await panel.locator('[data-role="message-input"]').fill('Fictional library notice');
   await panel.locator('[data-action="run-signing"]').click();
   const stats = panel.getByRole('group', { name: 'Signing statistics' });

@@ -575,7 +575,7 @@ function attemptsMarkup(attempts: SigningState extends infer T ? T extends { att
 
   return `
     <ol class="attempts-list" aria-label="Rejected key generation attempts">${rows}</ol>
-    <p class="mini-note">Real HAWK keygen retries until the NTRU equation is solvable. This demo models that with the parity basis (B mod 2) needing to be invertible so any message coset can be hit; production code rejects bases for more reasons than this.</p>
+    <p class="mini-note">In this lesson, retries discard parity bases that are singular mod 2. An invertible parity basis lets the classroom solve reach any message coset. Reference HAWK must also satisfy the NTRU equation and its other key-generation checks.</p>
   `;
 }
 
@@ -1357,7 +1357,7 @@ function transparencyMarkup(): string {
         <article class="advice-card accent-purple">
           <h3>Simplified</h3>
           <ul>
-            <li>Keygen models the NTRU solvability condition as “the parity basis is invertible mod 2,” which forces the same retry story without solving the full f·G − g·F = q equation over the integers.</li>
+            <li>The classroom retries until its parity basis is invertible mod 2. <a href="https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=14">HAWK v1.1 §3.1.1, equation (24)</a> requires f·G − g·F = 1 modulo X<sup>n</sup> + 1 over the integers. A constant determinant of 3 passes the parity check because 3 reduces to 1 mod 2. It fails the full equation.</li>
             <li><strong>The two tables called T0 and T1 here are this build's own, and it uses them differently from HAWK.</strong> In the HAWK v1.1 specification both are <em>signing</em> tables: §3.5.1, equations (36) and (37), define them from the tails of the two parity cosets of the signing Gaussian — 2Z for T0, 2Z+1 for T1 — and Algorithm 14 (<code>SamplerSign</code>) walks both on every draw, keeping only the one the secret centre bit selects. Key generation reaches neither: it samples f and g from a centred binomial (§3.4, Algorithm 12) and solves the NTRU equation for F and G. This build instead carries two near-identical tables for a <em>single</em> discrete Gaussian over Z at sigma ≈ 1.425, draws f, g, F and G from the one it labels T0, and never calls the one it labels T1 on its <em>default</em> signing path. T1 is still on a real path in two places: Exhibit 2 itself, and the Gaussian column of the sampler-gap bench in Exhibit 3, which draws one T1 sample per coordinate coefficient.</li>
             <li>The acceptance bound is a demo constant sitting roughly 12x above where genuine signatures land, which is why the restart counter reads 0 by default. Exhibit 3 exposes it as a slider so you can push it into the range where the loop actually fires. Production bounds are derived from the parameter set and the sampler’s tail.</li>
             <li>Byte sizes are far off spec: this build’s serializers are uncompressed and it transmits four polynomials production HAWK does not transmit at all. Exhibit 3 shows measured and spec figures side by side.</li>
