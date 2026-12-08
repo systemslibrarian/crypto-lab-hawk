@@ -3,6 +3,8 @@ name: CI
 on:
   push:
     branches: [main]
+  pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,8 +15,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -50,46 +50,14 @@ jobs:
       - name: Typecheck and build
         run: npm run build
 
-      - name: Confirm the exact reviewed change
-        id: lesson-scope
-        run: |
-          set -euo pipefail
-          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
-             [[ "$(git rev-parse HEAD^)" == '3e1f6dab2f0085a2f1d1611782833a4757d76bc3' ]]; then
-            source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-            test "$source" = 'd4ff37843399613ce8cc0852ba08543dfeb5db3183e01b6c8cc1b6f707bf2d7b'
-            echo 'approved=true' >> "$GITHUB_OUTPUT"
-          else
-            exit 1
-          fi
       - name: Run verification suite
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm test
-      - name: Check the ordinary coefficient sampler
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          node --import tsx scripts/verify-phase2.ts
+        run: npm test
 
       - name: Install Playwright browser
-        run: npx playwright install chromium
+        run: npx playwright install --with-deps chromium
 
       - name: Browser gates (axe-core WCAG A/AA + Exhibit 3 sampler-gap bench)
-        if: steps.lesson-scope.outputs.approved != 'true'
-        run: |
-          npm run test:a11y
-      - name: Check the revised comparison and exact artifact
-        if: steps.lesson-scope.outputs.approved == 'true'
-        run: |
-          npx --no-install playwright test --workers=2 e2e/lip-rounding.spec.ts
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          04e18f7e26afdbb0cd13c085e71be67d32b226776b597ba9a85d2d272fec881b  dist/assets/index-B8Np_e2D.css
-          cb017a279062791e8a7e86a2671348856338d940abd7d13b7a47819fe08d4426  dist/assets/index-C8KE9j_s.js
-          82e0b05904b5f67510c1c65288adead5206db73dd76e301d49295a48babd0b94  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+        run: npm run test:a11y
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
   # only merge itself once this lab's whole PR gate went green. Majors are
