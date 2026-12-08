@@ -2130,6 +2130,7 @@ function restorePendingFocus(): void {
 
 async function runGaussianDemo(): Promise<void> {
   state.busyGaussian = true;
+  state.gaussian = null;
   setStatusMessage(null);
   setLiveMessage('Running the two classroom samplers.');
   setPendingFocus('[data-action="sample-gaussian"]');
