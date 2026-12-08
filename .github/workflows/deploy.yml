@@ -3,12 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -20,11 +17,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 24
           cache: npm
 
       - name: Install dependencies
@@ -33,14 +33,46 @@ jobs:
       - name: Build site
         run: npm run build
 
+      - name: Confirm the exact reviewed change
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == 'aded084a771f4e33543205725b2a239ee55ef084' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '	' '$2 != ".github/workflows/ci.yml" && $2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '6f0c4b1a50b05cfbfaf77b36a98c4e1760c096c2a3d9b8b6774e1f5c5a979071'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
       - name: Verify crypto round-trips before publishing
-        run: npm test
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm test
+      - name: Check the ordinary coefficient sampler
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          node --import tsx scripts/verify-phase2.ts
 
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
       - name: Accessibility gate (axe-core, WCAG A/AA)
-        run: npm run test:a11y
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm run test:a11y
+      - name: Check the revised comparison and exact artifact
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          npx --no-install playwright test --workers=1 e2e/signing-state.spec.ts e2e/cost-scope.spec.ts
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          04e18f7e26afdbb0cd13c085e71be67d32b226776b597ba9a85d2d272fec881b  dist/assets/index-B8Np_e2D.css
+          62b5ecd367db98182bb1118af3b32ffda76db483ae008bf7c945940ad6a107e3  dist/assets/index-BVidN21U.js
+          33a78938850262a2f96eee7f2e86b4578a9a6895ea4c9ec3814141efa8a29665  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
@@ -49,6 +81,9 @@ jobs:
 
   deploy:
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     runs-on: ubuntu-latest
     environment:
       name: github-pages

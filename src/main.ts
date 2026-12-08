@@ -345,6 +345,7 @@ const state: {
 };
 
 const schemeOrder: SchemeKey[] = ['falcon', 'mldsa', 'hawk'];
+let signingGeneration = 0;
 
 function setLiveMessage(message: string): void {
   state.liveMessage = message;
@@ -373,13 +374,25 @@ function setParamSet(param: ParamKey): void {
     return;
   }
   state.paramSet = param;
-  state.signing = null;
+  retireSigningResult();
   // The default bound is parameter-set specific, so a slider value chosen for
   // one n is meaningless for the other.
   state.boundOverride = null;
   localStorage.setItem('hawk-param', param);
   setLiveMessage(`HAWK parameter set switched to n=${param}.`);
+  setPendingFocus(`[data-param="${param}"]`);
   render();
+}
+
+function retireSigningResult(): void {
+  signingGeneration += 1;
+  state.signing = null;
+  state.busySigning = false;
+  setStatusMessage(null);
+}
+
+function checkingCurrentSignature(): boolean {
+  return state.busyTamper || state.busyForge || state.busySamplerGap;
 }
 
 function formatMs(value: number): string {
@@ -608,6 +621,9 @@ function tamperMarkup(): string {
 }
 
 function signingMarkup(): string {
+  if (state.busySigning) {
+    return '<p class="mini-note">Waiting for signing and verification for the current settings.</p>';
+  }
   if (!state.signing) {
     return `
       <div class="status-card muted">
@@ -1666,13 +1682,14 @@ function boundControlMarkup(): string {
   const observed = state.signing.verifyDetail.totalNorm;
   const observedLabel = Number.isFinite(observed) ? observed.toLocaleString() : '—';
   const ratio = Number.isFinite(observed) && observed > 0 ? (defaultBound / observed).toFixed(1) : '~12';
+  const busy = checkingCurrentSignature();
 
   return `
     <div class="bound-control">
       <label for="bound-slider">Acceptance bound ‖B·c‖² ≤</label>
-      <input id="bound-slider" type="range" data-role="bound-slider" min="0" max="${BOUND_SLIDER_STEPS}" step="1" value="${positionFromBound(bound)}" aria-describedby="bound-help" aria-valuetext="${bound.toLocaleString()}" />
+      <input id="bound-slider" type="range" data-role="bound-slider" min="0" max="${BOUND_SLIDER_STEPS}" step="1" value="${positionFromBound(bound)}" aria-describedby="bound-help" aria-valuetext="${bound.toLocaleString()}" ${busy ? 'disabled' : ''} />
       <span class="bound-value" aria-live="polite">${bound.toLocaleString()}</span>
-      <button class="ghost-button" type="button" data-action="bound-reset" ${state.boundOverride === null ? 'disabled' : ''}>Reset to default (${defaultBound.toLocaleString()})</button>
+      <button class="ghost-button" type="button" data-action="bound-reset" ${busy || state.boundOverride === null ? 'disabled' : ''}>Reset to default (${defaultBound.toLocaleString()})</button>
       <p class="mini-note" id="bound-help">The default ${defaultBound.toLocaleString()} is a demo-calibrated constant, not a derived HAWK parameter, and this signature landed at <strong>${observedLabel}</strong> — about ${ratio}x below it. That gap is why <strong>Restart count</strong> reads 0 and never moves at the default: the length check is too slack to reject anything the signer produces, so the rejection loop, which is real code, is unreachable. Drag this down toward the observed norm and the loop wakes up: fresh salts get thrown away, Restart count climbs off 0, and a little further down signing gives up altogether with an error instead of emitting an over-length signature. That last part is why dragging alone will not make a <em>genuine</em> signature fail the length check — the signer enforces the same bound the verifier does, so it refuses to ship one it knows will be rejected. To see the length check actually reject something, tamper with a signature. The slider is logarithmic and its floor tracks this key’s own norms: coset norms for a single key vary by only about 4%, so the whole interesting band sits inside the leftmost fifth of the track. Each change re-signs under the same keypair.</p>
     </div>
   `;
@@ -1815,6 +1832,7 @@ function paintSelfTestBadge(): void {
 }
 
 function render(): void {
+  const checkingSignature = checkingCurrentSignature();
   appRoot.innerHTML = `
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="sr-only" aria-live="polite" aria-atomic="true">${escapeHtml(state.liveMessage)}</div>
@@ -1973,15 +1991,15 @@ no transcendental functions anywhere</pre>
         </div>
 
         <div class="param-toggle" role="radiogroup" aria-label="HAWK parameter set">
-          <button type="button" role="radio" aria-checked="${state.paramSet === '512'}" data-param="512" class="${state.paramSet === '512' ? 'active' : ''}">HAWK-512 (NIST-I)</button>
-          <button type="button" role="radio" aria-checked="${state.paramSet === '1024'}" data-param="1024" class="${state.paramSet === '1024' ? 'active' : ''}">HAWK-1024 (NIST-V)</button>
+          <button type="button" role="radio" aria-checked="${state.paramSet === '512'}" data-param="512" class="${state.paramSet === '512' ? 'active' : ''}" ${checkingSignature ? 'disabled' : ''}>HAWK-512 (NIST-I)</button>
+          <button type="button" role="radio" aria-checked="${state.paramSet === '1024'}" data-param="1024" class="${state.paramSet === '1024' ? 'active' : ''}" ${checkingSignature ? 'disabled' : ''}>HAWK-1024 (NIST-V)</button>
         </div>
 
         <div class="sign-form">
           <label for="message-input">Message</label>
-          <textarea id="message-input" data-role="message-input" rows="3" aria-describedby="message-help">${escapeHtml(state.message)}</textarea>
+          <textarea id="message-input" data-role="message-input" rows="3" aria-describedby="message-help" ${checkingSignature ? 'readonly' : ''}>${escapeHtml(state.message)}</textarea>
           <div class="panel-actions">
-            <button class="primary-button" type="button" data-action="run-signing" ${state.busySigning ? 'disabled' : ''} aria-busy="${state.busySigning}">${state.busySigning ? 'Signing...' : `Generate HAWK-${state.paramSet} keypair and sign`}</button>
+            <button class="primary-button" type="button" data-action="run-signing" ${state.busySigning || checkingSignature ? 'disabled' : ''} aria-busy="${state.busySigning}">${state.busySigning ? 'Signing...' : `Generate HAWK-${state.paramSet} keypair and sign`}</button>
             <span class="mini-note" id="message-help">Signing hits the message coset in a single mod-2 solve. It can restart with a fresh salt when the resulting vector exceeds the length bound. Key generation checks parity-basis invertibility. This check does not solve the reference HAWK NTRU equation or establish an integer-unimodular basis.</span>
           </div>
         </div>
@@ -2169,8 +2187,10 @@ async function runGaussianDemo(): Promise<void> {
  * on each nudge would make the slider unusably slow.
  */
 async function runSigningDemo(reuseKeys = false): Promise<void> {
+  const generation = ++signingGeneration;
+  const paramSet = state.paramSet;
   const existing = state.signing;
-  const reuse = reuseKeys && existing !== null && existing.paramSet === state.paramSet;
+  const reuse = reuseKeys && existing !== null && existing.paramSet === paramSet;
 
   state.busySigning = true;
   setStatusMessage(null);
@@ -2185,7 +2205,7 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
   const attempts: Array<{ attempt: number; reason: string }> = [];
 
   try {
-    const params = paramOptions[state.paramSet];
+    const params = paramOptions[paramSet];
     const message = new TextEncoder().encode(state.message);
     const bound = state.boundOverride ?? defaultVerificationBound(params.n);
 
@@ -2207,13 +2227,17 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
       generationAttempts = generated.generationAttempts;
     }
 
+    if (generation !== signingGeneration) return;
     const { signature, signingTimeMs, restartCount } = await hawkSign(message, privateKey, bound);
+    if (generation !== signingGeneration) return;
     const verifyDetail = await hawkVerifyDetailed(message, signature, publicKey, bound);
+    if (generation !== signingGeneration) return;
     const verified = verifyDetail.ok;
     const serializedSig = serializeSignature(signature);
     const serializedPk = serializePublicKey(publicKey);
     const benchmark =
-      reuse && existing ? existing.benchmark : await benchmarkHAWK(state.paramSet === '1024' ? 4 : 8, params);
+      reuse && existing ? existing.benchmark : await benchmarkHAWK(paramSet === '1024' ? 4 : 8, params);
+    if (generation !== signingGeneration) return;
 
     state.signing = {
       generationAttempts,
@@ -2226,7 +2250,7 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
       signatureBytes: serializedSig.length,
       publicKeyBytes: serializedPk.length,
       attempts,
-      paramSet: state.paramSet,
+      paramSet,
       bound,
       tampered: null,
       forged: null,
@@ -2239,12 +2263,19 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
     setLiveMessage(`Signing complete. Verification ${verified ? 'passed' : 'failed'}. Signature is ${serializedSig.length} bytes. Restarts: ${restartCount}.`);
     setPendingFocus(reuse ? '[data-role="bound-slider"]' : '.signing-log');
   } catch (error) {
+    if (generation !== signingGeneration) return;
     const message = error instanceof Error ? error.message : 'Signing failed.';
+    if (existing) {
+      const defaultBound = defaultVerificationBound(paramOptions[paramSet].n);
+      state.boundOverride = existing.bound === defaultBound ? null : existing.bound;
+    }
     setStatusMessage(message);
     setPendingFocus('.status-banner');
   } finally {
-    state.busySigning = false;
-    render();
+    if (generation === signingGeneration) {
+      state.busySigning = false;
+      render();
+    }
   }
 }
 
@@ -2544,6 +2575,15 @@ function bindEvents(): void {
   messageInput?.addEventListener('input', () => {
     state.message = messageInput.value;
     localStorage.setItem('hawk-message', messageInput.value);
+    if (state.signing || state.busySigning) {
+      const { selectionStart, selectionEnd, selectionDirection } = messageInput;
+      retireSigningResult();
+      setLiveMessage('Message changed. Sign again to check the new message.');
+      render();
+      const nextInput = document.querySelector<HTMLTextAreaElement>('[data-role="message-input"]');
+      nextInput?.focus({ preventScroll: true });
+      nextInput?.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+    }
   });
 
   const gaussianButton = document.querySelector<HTMLButtonElement>('[data-action="sample-gaussian"]');
