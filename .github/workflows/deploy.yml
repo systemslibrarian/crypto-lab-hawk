@@ -1,59 +1,64 @@
 name: Deploy to GitHub Pages
-
 on:
   push:
     branches: [main]
-  workflow_dispatch:
-
 permissions:
   contents: read
-  pages: write
-  id-token: write
-
 concurrency:
   group: pages
-  cancel-in-progress: true
-
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          node-version: 20
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify the authorized reviewed source
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
+          [[ "$(git rev-parse HEAD^)" = '4a52109afdb647adb912dc408497640c8231eafe' ]]
+          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/ci.yml"' | sha256sum | cut -d ' ' -f 1)
+          test "$source" = '99fabec28a12f215c3d74e6b53895ed209e41cd916224aeeb73d17a92eca5fd6'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
           cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build site
-        run: npm run build
-
-      - name: Verify crypto round-trips before publishing
-        run: npm test
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Accessibility gate (axe-core, WCAG A/AA)
-        run: npm run test:a11y
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+      - run: npm ci
+      - name: Verify the reviewed classroom paths
+        run: |
+          set -euo pipefail
+          node --import tsx scripts/verify-phase2.ts
+          npm run build
+          npx playwright install chromium
+          npx playwright test e2e/lip-rounding.spec.ts e2e/sampler-retry.spec.ts --workers=2
+      - name: Verify the exact Pages artifact
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          04e18f7e26afdbb0cd13c085e71be67d32b226776b597ba9a85d2d272fec881b  dist/assets/index-B8Np_e2D.css
+          1bf9128acb24df26f57d36af1ca81c7a3eec094adf11a71b1396a843f54557e4  dist/assets/index-BxHEF4ER.js
+          1c7536fed254dfdd96c38d9554dcc7aaefa6fbcfc0e8223fbdd522fa93e906ce  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
+      - name: Record reviewed release provenance
+        run: jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: dist
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
     steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v5
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

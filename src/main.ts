@@ -407,7 +407,7 @@ function formatBytes(value: number): string {
   if (value < 1024) {
     return `${value} B`;
   }
-  return `${(value / 1024).toFixed(2)} KB`;
+  return `${(value / 1024).toFixed(2)} KiB`;
 }
 
 function formatHex(bytes: Uint8Array): string {
@@ -675,7 +675,7 @@ function signingMarkup(): string {
       </article>
     </div>
 
-    <p class="mini-note"><strong>Measured vs spec:</strong> the two “this build” cards are real byte counts from this page’s serializers; the two “spec” cards are the HAWK v1.1 Table 4 figures for the same parameter set. They do not agree, and they are not supposed to. This build’s signature runs ${formatBytes(state.signing.signatureBytes)} against the spec’s ${formatBytes(params.signatureBytes)} because its Golomb-Rice coder uses a fixed 5-bit split and spends a flat 7 bits on every one of the 2n coordinates instead of the spec’s tuned encoding. The public key runs ${formatBytes(state.signing.publicKeyBytes)} against ${formatBytes(params.publicKeyBytes)} because this build ships seven full polynomials — q00, q01, q11 and the four mod-2 parity polynomials — as uncompressed little-endian Int32, where the spec transmits a compressed q00/q01 pair and no parity basis at all. Sizes are the one dimension where this build is furthest from HAWK; treat the spec column as the claim and this column as the measurement.</p>
+    <p class="mini-note"><strong>Measured vs spec:</strong> the two “this build” cards are real byte counts from this page’s serializers; the two “spec” cards are the HAWK v1.1 Table 4 figures for the same parameter set. They do not agree, and they are not supposed to. This build’s signature runs ${formatBytes(state.signing.signatureBytes)} against the spec’s ${formatBytes(params.signatureBytes)} because it bit-packs both coordinate polynomials using a Golomb–Rice-style code. Each coordinate uses a sign bit, five low bits, and a unary high part with a terminator. The default 0/1 coordinates take seven bits each, and the salt adds bytes. The historical format uses a different encoding. The public key runs ${formatBytes(state.signing.publicKeyBytes)} against ${formatBytes(params.publicKeyBytes)} because this build ships seven full polynomials — q00, q01, q11 and the four mod-2 parity polynomials — as uncompressed little-endian Int32, where the spec transmits a compressed q00/q01 pair and no parity basis at all. Sizes are the one dimension where this build is furthest from HAWK; treat the spec column as the claim and this column as the measurement.</p>
 
     <section class="bench-strip" aria-label="Side-by-side benchmark across the three schemes">
       <article class="bench-card accent-cyan">
@@ -1358,7 +1358,7 @@ function transparencyMarkup(): string {
           <ul>
             <li>Keys are a real short lattice basis B = [[f,F],[g,G]] whose four polynomials are all drawn from a real integer discrete Gaussian through a real CDT walk — this build's table T0, which is on its real keygen path. (How that differs from HAWK's own key generation is in the <em>Simplified</em> card.) The public key is its Gram matrix Q = B*B, computed by actual polynomial multiplication and ring adjoints.</li>
             <li>A signature is a genuine short lattice vector B·c whose coset is bound to the message. Verification uses only the public key: it checks the coset with the public parity basis and measures the length as c*·Q·c via polynomial multiplication.</li>
-            <li>Because verification depends on Q and the parity basis, a signature made with a different key is rejected, and a single flipped coefficient is rejected — both machine-checked in the test suite.</li>
+            <li>The verifier checks parity and the public quadratic form. The test suite includes a wrong-key example and a coefficient-change example that are rejected. Those examples check the verifier’s rules in the classroom model.</li>
             <li>The discrete Gaussian CDT walk is constant-shape: same comparisons every call, no early exit. Signature byte counts come from a real Golomb-Rice encoder applied to the coordinate vector.</li>
           </ul>
         </article>
@@ -1376,7 +1376,7 @@ function transparencyMarkup(): string {
             <li>The classroom retries until its parity basis is invertible mod 2. <a href="https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=14">HAWK v1.1 §3.1.1, equation (24)</a> requires f·G − g·F = 1 modulo X<sup>n</sup> + 1 over the integers. A constant determinant of 3 passes the parity check because 3 reduces to 1 mod 2. It fails the full equation.</li>
             <li><strong>The two tables called T0 and T1 here are this build's own, and it uses them differently from HAWK.</strong> In the HAWK v1.1 specification both are <em>signing</em> tables: §3.5.1, equations (36) and (37), define them from the tails of the two parity cosets of the signing Gaussian — 2Z for T0, 2Z+1 for T1 — and Algorithm 14 (<code>SamplerSign</code>) walks both on every draw, keeping only the one the secret centre bit selects. Key generation reaches neither: it samples f and g from a centred binomial (§3.4, Algorithm 12) and solves the NTRU equation for F and G. This build instead carries two near-identical tables for a <em>single</em> discrete Gaussian over Z at sigma ≈ 1.425, draws f, g, F and G from the one it labels T0, and never calls the one it labels T1 on its <em>default</em> signing path. T1 is still on a real path in two places: Exhibit 2 itself, and the Gaussian column of the sampler-gap bench in Exhibit 3, which draws one T1 sample per coordinate coefficient.</li>
             <li>The acceptance bound is a demo constant sitting roughly 12x above where genuine signatures land, which is why the restart counter reads 0 by default. Exhibit 3 exposes it as a slider so you can push it into the range where the loop actually fires. Production bounds are derived from the parameter set and the sampler’s tail.</li>
-            <li>Byte sizes are far off spec: this build’s serializers are uncompressed and it transmits four polynomials production HAWK does not transmit at all. Exhibit 3 shows measured and spec figures side by side.</li>
+            <li>The classroom public key stores seven uncompressed polynomials. The signature is bit-packed, but uses a different layout and encodes both coordinate polynomials. Exhibit 3 compares the resulting byte counts with the historical specification.</li>
           </ul>
         </article>
         <article class="advice-card accent-magenta">
@@ -1459,7 +1459,7 @@ function comparisonTableMarkup(): string {
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p class="mini-note">The size rows compare specific parameter sets from <a href="https://falcon-sign.info/falcon.pdf">Falcon Table 3.3</a>, <a href="https://doi.org/10.6028/NIST.FIPS.204">FIPS 204 Tables 1 and 2</a>, and <a href="https://hawk-sign.info/hawk-spec.pdf">HAWK v1.1 Table 2</a>. They use different security targets and standardization statuses. Exhibit 3 reports this lab’s uncompressed encodings, which are larger. This build’s signing path omits the CDT (see Exhibit 2), and its restart loop is unreachable at the default acceptance bound.</p>
+    <p class="mini-note">The size rows compare specific parameter sets from <a href="https://falcon-sign.info/falcon.pdf">Falcon Table 3.3</a>, <a href="https://doi.org/10.6028/NIST.FIPS.204">FIPS 204 Tables 1 and 2</a>, and <a href="https://hawk-sign.info/hawk-spec.pdf">HAWK v1.1 Table 2</a>. They use different security targets and standardization statuses. Exhibit 3 reports this lab’s larger public key and signature encodings. The public key is uncompressed. The signature is bit-packed in the classroom format. This build’s signing path omits the CDT (see Exhibit 2), and its restart loop is unreachable at the default acceptance bound.</p>
   `;
 }
 

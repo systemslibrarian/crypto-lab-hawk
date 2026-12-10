@@ -31,6 +31,11 @@ test('classroom signing distinguishes the parity check and historical parameter 
   const stats = panel.getByRole('group', { name: 'Signing statistics' });
   await expect(stats).toContainText('Historical parameter label', { timeout: 20_000 });
   await expect(stats).toContainText('PASS');
+  await expect(stats.getByText('Signature — this build', { exact: true }).locator('..')).toContainText('920 B');
+  await expect(stats.getByText('Public key — this build', { exact: true }).locator('..')).toContainText('14.00 KiB');
+  await expect(panel).toContainText('The default 0/1 coordinates take seven bits each');
+  await expect(scope).toContainText('The signature is bit-packed, but uses a different layout');
+  await expect(scope).toContainText('a wrong-key example and a coefficient-change example');
   const scan = await new AxeBuilder({ page }).include('#exhibit-signing')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
