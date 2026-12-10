@@ -37,7 +37,7 @@ The reference key generator solves f·G − g·F = 1 in the integer polynomial r
 
 ### The sampler gap is measured, not asserted
 
-The natural next question is whether the *sampler* is the problem: if this build drew its coset representative from a real discrete Gaussian instead of solving a linear system mod 2, would the forgery stop? Exhibit 3 answers that with a bench rather than a paragraph. **Measure the sampler gap** builds a genuine discrete-Gaussian coset sampler — `solveCosetGaussian` draws one integer per coordinate coefficient from this build's table T₁ through the same constant-time CDT walk Exhibit 2 steps through, and adds 2z to the mod-2 solution — then runs both samplers against the same live key and message, measuring five structural properties plus the forgery outcome for each.
+The natural next question is whether the *sampler* is the problem: if this build drew its coset representative from a real discrete Gaussian instead of solving a linear system mod 2, would the forgery stop? Exhibit 3 answers that with a bench rather than a paragraph. **Measure the sampler gap** builds a genuine discrete-Gaussian coset sampler — `solveCosetGaussian` draws one integer per coordinate coefficient from this build's table T₁ through the same fixed-length CDT table scan shown in Exhibit 2. The browser code branches on the comparisons and skips the sign draw for zero, so the fixed comparison count establishes neither constant-time execution nor resistance to power leakage. The classroom benchmark adds 2z to the mod-2 solution, then runs both samplers against the same live key and message, measuring five structural properties plus the forgery outcome for each.
 
 What comes out (measured on every run; typical figures at n = 512):
 
