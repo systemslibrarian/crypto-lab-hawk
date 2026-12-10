@@ -68,8 +68,9 @@ test('the sampler completes zero without a sign draw and discloses its timing li
     let draws = 0;
     Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(values: T): T {
       if (values instanceof Uint32Array && values.length === 2) {
-        // Startup example, a word equal to T[0], then the word just below T[0].
-        const word = leadingThreshold - BigInt(draws++ >= 2);
+        // Startup example, equality, just below, and well above T[0].
+        const words = [leadingThreshold, leadingThreshold, leadingThreshold - 1n, (1n << 64n) - 1n];
+        const word = words[draws++] ?? words[3];
         values[0] = Number(word >> 32n);
         values[1] = Number(word & 0xffffffffn);
         return values;
@@ -95,6 +96,12 @@ test('the sampler completes zero without a sign draw and discloses its timing li
   await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 0 (zero needs no sign bit) = 0');
   await expect(sampler.locator('.cdt-bell')).toContainText('After 7 of 7 comparisons, the word is strictly below 0');
   await expect(sampler.locator('.cdt-bell-tick-selected')).toHaveText('0');
+  await expect(sampler.locator('.cdt-bell-bar-hit title')).toContainText('k=0');
+  const chart = sampler.locator('.cdt-bell');
+  const needle = chart.locator('.cdt-track-needle');
+  const threshold = chart.locator('.cdt-track-thresh').first();
+  const firstThresholdX = await threshold.getAttribute('x1');
+  expect(await needle.getAttribute('x1')).toEqual(firstThresholdX);
   await expect(reveal).toBeDisabled();
   await expect(newDraw).toBeFocused();
   await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 1');
@@ -110,6 +117,12 @@ test('the sampler completes zero without a sign draw and discloses its timing li
   await reveal.click();
   await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 1 × -1 = -1');
   await expect(sampler.locator('.cdt-aggregate')).toContainText('samples so far: 2');
+  await newDraw.press('Enter');
+  await sampler.getByRole('button', { name: 'Run to end' }).click();
+  await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 0 (zero needs no sign bit) = 0');
+  await expect(sampler.locator('.cdt-bell-bar-hit title')).toContainText('k=0');
+  expect(Number(await needle.getAttribute('x1'))).toBeGreaterThan(Number(firstThresholdX));
+  await expect(chart).toContainText('full 0-to-1 scale');
   await expect(sampler.locator('.cdt-shell')).toContainText('alone gives no constant-time guarantee');
   await expect(page.locator('#sampler-leakage-limits')).toContainText('residual leakage still detectable');
   const scan = await new AxeBuilder({ page }).include('#sampler-leakage-limits')

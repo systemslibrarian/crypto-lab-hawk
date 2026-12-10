@@ -773,7 +773,7 @@ const TWO_POW_64 = 2n ** 64n;
  * magnitude k, so the count of thresholds crossed IS the magnitude. We draw:
  *   - top: the real discrete-Gaussian PMF, with the reached |magnitude| bar(s)
  *     highlighted and the shaded tail region the crossings correspond to;
- *   - bottom: a probability track from 0..max(T)/2^64 with each visible
+ *   - bottom: a probability track from 0 to 1 with each visible
  *     threshold marked and the word's fraction f drawn as a moving needle.
  */
 function cdtBellPanel(cdt: CdtWalkState): string {
@@ -801,20 +801,15 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const highlightMag = showFinal ? finalMag : magSoFar;
   const signed = cdt.revealedSign && cdt.trace.magnitude !== 0;
   const signedK = cdt.trace.sample;
+  const selected = (k: number): boolean =>
+    visible > 0 && (signed ? k === signedK : Math.abs(k) === highlightMag);
 
   const bars = pmf
     .map(([k, p]) => {
       const x = xScale(k) - barW / 2;
       const h = (p / pmfMax) * plotH;
       const y = pad.top + plotH - h;
-      let cls = 'cdt-bell-bar';
-      if (highlightMag > 0) {
-        if (signed) {
-          if (k === signedK) cls = 'cdt-bell-bar cdt-bell-bar-hit';
-        } else if (Math.abs(k) === highlightMag) {
-          cls = 'cdt-bell-bar cdt-bell-bar-hit';
-        }
-      }
+      const cls = selected(k) ? 'cdt-bell-bar cdt-bell-bar-hit' : 'cdt-bell-bar';
       return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" class="${cls}"><title>k=${k}, P=${(p * 100).toFixed(2)}%</title></rect>`;
     })
     .join('');
@@ -832,8 +827,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
 
   const xTicks = pmf
     .map(([k]) => {
-      const selected = signed ? k === signedK : Math.abs(k) === highlightMag;
-      return `<text x="${xScale(k).toFixed(1)}" y="${(pad.top + plotH + 16).toFixed(1)}" text-anchor="middle" class="cdt-bell-tick${selected ? ' cdt-bell-tick-selected' : ''}">${k}</text>`;
+      return `<text x="${xScale(k).toFixed(1)}" y="${(pad.top + plotH + 16).toFixed(1)}" text-anchor="middle" class="cdt-bell-tick${selected(k) ? ' cdt-bell-tick-selected' : ''}">${k}</text>`;
     })
     .join('');
 
@@ -843,9 +837,8 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const trackX1 = width - pad.right;
   const trackW = trackX1 - trackX0;
   const table = cdt.trace.table;
-  const maxTail = Number(table[0]) / Number(TWO_POW_64); // largest tail prob = P(|X|>0)
   const f = Number(cdt.trace.randomWord) / Number(TWO_POW_64);
-  const pScale = (prob: number) => trackX0 + (Math.min(prob, maxTail) / maxTail) * trackW;
+  const pScale = (prob: number) => trackX0 + prob * trackW;
 
   const thresholdMarks = table
     .map((t, index) => {
@@ -873,7 +866,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
         <g class="cdt-track-thresholds">${thresholdMarks}</g>
         ${needle}
       </svg>
-      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The curve shows the Gaussian reference over the table’s possible outputs; the highlighted tick marks the current result.</p>
+      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The lower track places the random word and table thresholds on the full 0-to-1 scale. The highlighted bar and tick mark the current magnitude on the reference curve.</p>
     </figure>
   `;
 }
