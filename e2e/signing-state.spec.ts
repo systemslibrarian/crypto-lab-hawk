@@ -40,6 +40,17 @@ test('changing signing inputs retires a pending result and leaves focus on the n
   await expect(statistics.getByText('PASS', { exact: true })).toBeVisible({ timeout: 45_000 });
   await expect(statistics).toContainText('Signature — HAWK-1024 spec');
 
+  const timing = section.getByRole('region', { name: 'Classroom workload timings' });
+  await expect(timing.getByRole('heading', { name: 'HAWK classroom model' })).toBeVisible();
+  await expect(timing).toContainText('Mean for three passes');
+  await expect(timing).toContainText('Mean per simulated run');
+  const timingScope = section.locator('#workload-timing-scope');
+  await expect(timingScope).toContainText('timed signing path omits the Gaussian coefficient sampler');
+  await expect(timingScope).toContainText('capped at 16 iterations per run');
+  const timingAudit = await new AxeBuilder({ page }).include('#exhibit-signing .bench-strip').include('#workload-timing-scope')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(timingAudit.violations).toEqual([]);
+
   await message.fill('Another classroom message');
   await expect(message).toBeFocused();
   await expect(message).toHaveValue('Another classroom message');

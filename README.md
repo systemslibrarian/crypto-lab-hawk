@@ -153,6 +153,7 @@ The lab opens with a five-step guided path, then six exhibits: the three lattice
   correlated or biased, so those trials do not measure physical robustness.
 - Reference HAWK key generation attempts the NTRU equation. The browser instead checks invertibility of its sampled parity basis modulo 2. That check can require retries and does not establish that the integer basis is unimodular.
 - Signature restart is rare in HAWK and modeled here as a rare event, but the full reference implementation details are more nuanced than this browser version.
+- The workload comparison in Exhibit 3 times the classroom parity-basis signing and verification path, three Falcon-style sampling passes, and an ML-DSA-style loop capped at 16 iterations per run. Exhibit 2 shows the coefficient sampler separately. The timed HAWK signing path does not call it.
 
 ## Real-World Usage
 

@@ -677,28 +677,28 @@ function signingMarkup(): string {
 
     <p class="mini-note"><strong>Measured vs spec:</strong> the two “this build” cards are real byte counts from this page’s serializers; the two “spec” cards are the HAWK v1.1 Table 4 figures for the same parameter set. They do not agree, and they are not supposed to. This build’s signature runs ${formatBytes(state.signing.signatureBytes)} against the spec’s ${formatBytes(params.signatureBytes)} because it bit-packs both coordinate polynomials using a Golomb–Rice-style code. Each coordinate uses a sign bit, five low bits, and a unary high part with a terminator. The default 0/1 coordinates take seven bits each, and the salt adds bytes. The historical format uses a different encoding. The public key runs ${formatBytes(state.signing.publicKeyBytes)} against ${formatBytes(params.publicKeyBytes)} because this build ships seven full polynomials — q00, q01, q11 and the four mod-2 parity polynomials — as uncompressed little-endian Int32, where the spec transmits a compressed q00/q01 pair and no parity basis at all. Sizes are the one dimension where this build is furthest from HAWK; treat the spec column as the claim and this column as the measurement.</p>
 
-    <section class="bench-strip" aria-label="Side-by-side benchmark across the three schemes">
+    <section class="bench-strip" aria-label="Classroom workload timings">
       <article class="bench-card accent-cyan">
-        <h3>HAWK</h3>
+        <h3>HAWK classroom model</h3>
         <p class="bench-row">Sign mean <strong>${formatMs(benchmark.hawkSignMs)}</strong></p>
         <p class="bench-row">Stdev <strong>${formatMs(benchmark.hawkSignStdev)}</strong></p>
         <p class="bench-row">Verify mean <strong>${formatMs(benchmark.hawkVerifyMs)}</strong></p>
       </article>
       <article class="bench-card accent-amber">
         <h3>Falcon-style (simulated)</h3>
-        <p class="bench-row">FFS pass <strong>${formatMs(benchmark.falconSimulationMs)}</strong></p>
+        <p class="bench-row">Mean for three passes <strong>${formatMs(benchmark.falconSimulationMs)}</strong></p>
         <p class="bench-row">Stdev <strong>${formatMs(benchmark.falconSimulationStdev)}</strong></p>
         <p class="bench-row">Critical-path floats <strong>yes</strong></p>
       </article>
       <article class="bench-card accent-magenta">
         <h3>ML-DSA-style (simulated)</h3>
-        <p class="bench-row">Loop mean <strong>${formatMs(benchmark.mldsaSimulationMs)}</strong></p>
+        <p class="bench-row">Mean per simulated run <strong>${formatMs(benchmark.mldsaSimulationMs)}</strong></p>
         <p class="bench-row">Stdev <strong>${formatMs(benchmark.mldsaSimulationStdev)}</strong></p>
         <p class="bench-row">Avg iterations <strong>${benchmark.mldsaAvgIterations.toFixed(2)}</strong></p>
       </article>
     </section>
 
-    <p class="mini-note">The benchmark numbers above are honest wall-clock measurements in this browser. They are not production HAWK / Falcon / ML-DSA timings. The point is the <em>shape</em>: these measurements include JavaScript runtime variation. The HAWK coefficient sampler uses a fixed table scan, while a whole signing attempt can restart at the norm check.</p>
+    <p class="mini-note" id="workload-timing-scope">These are browser wall-clock measurements of three different classroom workloads. The HAWK card times signing and verification in the parity-basis model. Its timed signing path omits the Gaussian coefficient sampler shown separately in Exhibit 2. The Falcon-style workload totals three illustrative fast Fourier sampling passes. The ML-DSA-style workload times the whole simulated accept/retry loop, capped at 16 iterations per run. Use the measurements to compare how these models behave in your browser. Production speed and timing leakage require separate measurements.</p>
 
     <div class="signing-log" tabindex="-1">
       <div>
