@@ -6,7 +6,7 @@ Browser-based educational demo of HAWK, the post-quantum signature scheme by Lé
 
 > **HAWK is withdrawn.** On 28 July 2026 Straznickas and Weis published an unconditional reduction from HAWK-*n* key recovery to exact-SVP calls in dimension at most *n*/2 + 1. The gate model put the HAWK-512 total at or below 2¹⁰⁸ gates, versus the specification’s 2¹⁵⁰. Their measured recoveries used HAWK-256 challenge keys. On 29 July the HAWK team withdrew the scheme on the NIST pqc-forum, judging that doubling parameters or moving to higher-rank modules would leave it uncompetitive. NIST lists it as withdrawn. See [Security status](#security-status-the-july-2026-key-recovery-attack) and the small-dimensional model of the reduction below.
 
-This is a Vite + TypeScript + vanilla CSS educational lab that compares Falcon, ML-DSA, and HAWK side by side. The demo implements HAWK-512 and HAWK-1024 at educational fidelity around the HAWK v1.1 specification dated February 5, 2025. It is intentionally not a production implementation and does not claim byte-exact compatibility with the official reference code.
+This is a Vite + TypeScript + vanilla CSS educational lab that compares Falcon, ML-DSA, and HAWK side by side. The simplified signing model uses dimensions 512 and 1024 and illustrates selected algebra from the HAWK v1.1 specification dated February 5, 2025. It is intentionally not a production implementation and does not claim byte-exact compatibility with the official reference code.
 
 HAWK’s designers used concrete cryptanalysis and lattice-reduction experiments to estimate the security of the practical parameter sets. They treated the formal reduction to one-more approximate shortest vector as a separate argument about the design. See [HAWK v1.1, introduction and §§5–6](https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=2).
 
@@ -164,7 +164,7 @@ As of August 2026, the most practical deployment guidance is:
 - Production PQ signatures now: ML-DSA in hybrid deployments
 - Research and future lattice-signature tracking: HAWK, now with the caveat that its published parameters are under-strength
 - Small-signature deployments today: Falcon only with serious implementation caution — and note that the HAWK attack does not transfer to it
-- FHE or MPC oriented signature research: HAWK's integer-only structure is still one of the most interesting designs to watch, since the attack targets its ring rather than its arithmetic
+- Signature research for FHE or MPC can study the integer arithmetic in HAWK’s reference signing and verification. Reference key generation and the original AVX2 implementation have the different arithmetic described above.
 
 HAWK’s fixed-table sampler and compact-signature design remain useful topics for future lattice-signature research. HAWK was withdrawn from NIST consideration in July 2026. A successor would need its own security analysis.
 
