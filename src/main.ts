@@ -428,6 +428,11 @@ function previewPolynomial(values: Int32Array, width: number = 12): string {
   return Array.from(values.slice(0, width)).join(', ');
 }
 
+function formatProbabilityPercent(probability: number): string {
+  const percent = probability * 100;
+  return `${percent > 0 && percent < 0.01 ? percent.toPrecision(3) : percent.toFixed(2)}%`;
+}
+
 function svgHistogram(
   histogram: Array<[number, number]>,
   pmf: Array<[number, number]>,
@@ -474,7 +479,7 @@ function svgHistogram(
     .map(([k, prob]) => `${xScale(k).toFixed(2)},${yScale(prob).toFixed(2)}`)
     .join(' ');
   const pmfDots = pmf
-    .map(([k, prob]) => `<circle cx="${xScale(k).toFixed(2)}" cy="${yScale(prob).toFixed(2)}" r="3" class="hist-pmf-dot"><title>k=${k}, expected=${(prob * 100).toFixed(2)}%</title></circle>`)
+    .map(([k, prob]) => `<circle cx="${xScale(k).toFixed(2)}" cy="${yScale(prob).toFixed(2)}" r="3" class="hist-pmf-dot"><title>k=${k}, expected=${formatProbabilityPercent(prob)}</title></circle>`)
     .join('');
 
   const xTicks = xs
@@ -812,7 +817,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
       const h = (p / pmfMax) * plotH;
       const y = pad.top + plotH - h;
       const cls = selected(k) ? 'cdt-bell-bar cdt-bell-bar-hit' : 'cdt-bell-bar';
-      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" class="${cls}"><title>k=${k}, P=${(p * 100).toFixed(2)}%</title></rect>`;
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="2" class="${cls}"><title>k=${k}, P=${formatProbabilityPercent(p)}</title></rect>`;
     })
     .join('');
 
