@@ -50,6 +50,7 @@ type SigningState = {
   restartCount: number;
   signingTimeMs: number;
   verified: boolean;
+  retainedAfterFailure: boolean;
   saltHex: string;
   s1Preview: string;
   benchmark: Awaited<ReturnType<typeof benchmarkHAWK>>;
@@ -127,7 +128,7 @@ const schemeCopy: Record<SchemeKey, { title: string; accent: string; summary: st
     bullets: [
       'Hard problem: smLIP + omSVP',
       'The reference implementation signs and verifies with integer arithmetic. Key generation emulates IEEE-754 binary64, and the optimized AVX2 implementation uses floating-point operations.',
-      'No accept/reject inside the sampler; signing restarts only on the norm bound',
+      'No accept/reject inside the sampler; reference signing retries when the norm check or signature encoding fails',
       'Withdrawn from the NIST on-ramp, 29 July 2026',
       'July 2026: key recovery reduced to SVP in dimension n/2 + 1',
     ],
@@ -171,7 +172,7 @@ const compareRows: CompareRow[] = [
   { dimension: 'Public key size', falcon: '897 B', mldsa: '1,312 B', hawk: '1,024 B' },
   { dimension: 'Core arithmetic', falcon: 'Floating-point reference; fixed-point alternatives', mldsa: 'Integer', hawk: 'Integer reference signing and verification' },
   { dimension: 'Signing sampler', falcon: 'Precision-sensitive lattice Gaussian', mldsa: 'Uniform + rejection', hawk: 'Integer Gaussian over Z (CDT)' },
-  { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (4.25 / 5.1 / 3.85 expected attempts for 44 / 65 / 87)', hawk: 'Rare (norm bound only)' },
+  { dimension: 'Outer signing restart loop?', falcon: 'Yes (two: norm bound, then compression)', mldsa: 'Yes (4.25 / 5.1 / 3.85 expected attempts for 44 / 65 / 87)', hawk: 'Yes (norm check or signature encoding)' },
   { dimension: 'Rejection inside the signing draw?', falcon: 'Yes (SamplerZ accept/reject)', mldsa: 'No (the outer loop rejects candidates)', hawk: 'No (fixed table walk)' },
   { dimension: 'Timing considerations', falcon: 'Hard to achieve', mldsa: 'Variable signing attempt count', hawk: 'Fixed coefficient traversal; signing may retry' },
   { dimension: 'Standardization', falcon: 'FIPS 206 (in progress)', mldsa: 'FIPS 204 (standard)', hawk: 'Withdrawn (July 2026)' },
@@ -636,9 +637,10 @@ function signingMarkup(): string {
   const benchmark = state.signing.benchmark;
 
   return `
+    ${state.signing.retainedAfterFailure ? '<p class="mini-note"><strong>Previous result.</strong> The last signing attempt failed. The signature and its verification below belong to the previous bound, which the slider has restored.</p>' : ''}
     <div class="stats-grid" role="group" aria-label="Signing statistics">
       <article class="metric-card accent-green">
-        <span>Verification</span>
+        <span>${state.signing.retainedAfterFailure ? 'Previous verification' : 'Verification'}</span>
         <strong>${state.signing.verified ? 'PASS' : 'FAIL'}</strong>
       </article>
       <article class="metric-card accent-cyan">
@@ -2238,6 +2240,7 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
       restartCount,
       signingTimeMs,
       verified,
+      retainedAfterFailure: false,
       saltHex: formatHex(signature.salt),
       s1Preview: previewPolynomial(signature.s1),
       benchmark,
@@ -2262,8 +2265,9 @@ async function runSigningDemo(reuseKeys = false): Promise<void> {
     if (existing) {
       const defaultBound = defaultVerificationBound(paramOptions[paramSet].n);
       state.boundOverride = existing.bound === defaultBound ? null : existing.bound;
+      state.signing = { ...existing, retainedAfterFailure: true };
     }
-    setStatusMessage(message);
+    setStatusMessage(existing ? `${message} The previous result and its acceptance bound were restored.` : message);
     setPendingFocus('.status-banner');
   } finally {
     if (generation === signingGeneration) {

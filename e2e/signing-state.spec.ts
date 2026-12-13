@@ -1,6 +1,59 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('a rejected tighter bound labels the last accepted signature as previous evidence', async ({ page }) => {
+  test.setTimeout(150_000);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    const digest = SubtleCrypto.prototype.digest;
+    SubtleCrypto.prototype.digest = function (algorithm, data) {
+      if (new TextDecoder().decode(data).endsWith('crypto-lab-hawk self-test')) {
+        return new Promise<ArrayBuffer>(() => {});
+      }
+      return digest.call(this, algorithm, data);
+    };
+    const random = Crypto.prototype.getRandomValues;
+    Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(data: T): T {
+      // A fixed classroom salt makes the same-key rerun use the same norm.
+      if (data instanceof Uint8Array && data.length === 24) {
+        data.fill(0x42);
+        return data;
+      }
+      return random.call(this, data) as T;
+    };
+  });
+  await page.goto('./#exhibit-signing');
+  await expect(page.getByRole('row', { name: /^Outer signing restart loop/ })).toContainText('norm check or signature encoding');
+  const section = page.locator('#exhibit-signing');
+  const statistics = section.getByRole('group', { name: 'Signing statistics' });
+  const sign = section.getByRole('button', { name: /Generate HAWK-512/ });
+  await section.getByLabel('Message').fill('A classroom message for the norm check');
+  await sign.press('Enter');
+  await expect(statistics.getByText('PASS', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(statistics.locator('.metric-card', { hasText: 'Restart count' })).toContainText('0');
+  const slider = section.getByRole('slider', { name: /Acceptance bound/ });
+  const defaultBound = await slider.getAttribute('aria-valuetext');
+  const norm = Number((await section.locator('#bound-help strong').first().innerText()).replace(/[^0-9]/g, ''));
+  expect(norm).toBeGreaterThan(0);
+  const tightBound = Math.round(norm * 0.6);
+  expect(tightBound).toBeLessThan(norm);
+  await slider.press('Home');
+  await expect(page.locator('.status-banner')).toContainText(`acceptance bound (${tightBound.toLocaleString()})`);
+  await expect(page.locator('.status-banner')).toContainText('The previous result and its acceptance bound were restored.');
+  await expect(page.locator('.status-banner')).toBeFocused();
+  await expect(section.getByText('Previous result.', { exact: true })).toBeVisible();
+  await expect(statistics.getByText('Previous verification', { exact: true })).toBeVisible();
+  await expect(slider).toHaveAttribute('aria-valuetext', defaultBound!);
+  await expect(statistics.getByText('PASS', { exact: true })).toBeVisible();
+  // Step down once from the restored default to re-sign with the same key.
+  await slider.press('ArrowLeft');
+  await expect(statistics.getByText('Verification', { exact: true })).toBeVisible({ timeout: 45_000 });
+  await expect(section.getByText('Previous result.', { exact: true })).toHaveCount(0);
+  const scan = await new AxeBuilder({ page }).include('#exhibit-signing')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
+
 test('changing signing inputs retires a pending result and leaves focus on the new settings', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 850 });
