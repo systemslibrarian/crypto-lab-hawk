@@ -155,6 +155,9 @@ test('the bell curve includes and marks the most extreme table output', async ({
   await expect(sampler.locator('.cdt-bell')).toContainText('After 7 of 7 comparisons, the word is strictly below 7');
   await expect(sampler.locator('.cdt-bell-tick-selected')).toHaveText('-7');
   await expect(sampler.locator('.cdt-bell-bar-hit title')).toHaveText('k=-7, P=0.000161%');
+  await expect(sampler.locator('.cdt-track-thresh title').last()).toHaveText('T[6] tail P=0.000300%');
+  const lastComparison = sampler.locator('.cdt-step').last();
+  await expect(lastComparison).toContainText('Chance of passing: 0.000300%');
   const tailReference = sampler.locator('.hist-pmf-dot title').filter({ hasText: 'k=-7,' });
   await expect(tailReference).toHaveText('k=-7, expected=0.000161%');
   await expect(sampler.locator('.cdt-aggregate')).toContainText('Latest landed at k = -7');

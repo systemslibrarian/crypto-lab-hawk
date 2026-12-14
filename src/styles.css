@@ -1101,6 +1101,11 @@ blockquote footer {
   word-break: break-all;
 }
 
+.cdt-step-probability {
+  display: block;
+  word-break: normal;
+}
+
 .cdt-step-outcome.accepted {
   color: var(--green);
 }

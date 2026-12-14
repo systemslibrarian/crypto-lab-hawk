@@ -853,7 +853,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
       const prob = Number(t) / Number(TWO_POW_64);
       const x = pScale(prob);
       const crossed = cdt.trace.steps[index]?.isLess;
-      return `<line x1="${x.toFixed(1)}" y1="${(trackY - 10).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(trackY + 10).toFixed(1)}" class="cdt-track-thresh ${crossed ? 'crossed' : 'notcrossed'}"><title>T[${index}] tail P=${(prob * 100).toFixed(2)}%</title></line>`;
+      return `<line x1="${x.toFixed(1)}" y1="${(trackY - 10).toFixed(1)}" x2="${x.toFixed(1)}" y2="${(trackY + 10).toFixed(1)}" class="cdt-track-thresh ${crossed ? 'crossed' : 'notcrossed'}"><title>T[${index}] tail P=${formatProbabilityPercent(prob)}</title></line>`;
     })
     .join('');
 
@@ -873,7 +873,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
         <g class="cdt-track-thresholds">${thresholdMarks}</g>
         ${needle}
       </svg>
-      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The lower track places the random word and table thresholds on the full 0-to-1 scale. The highlighted bar and tick mark the current magnitude on the reference curve.</p>
+      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The lower track places the random word and table thresholds on the full 0-to-1 scale. Each comparison row gives its chance of passing as the table threshold divided by 2⁶⁴. The highlighted bar and tick mark the current magnitude on the reference curve.</p>
     </figure>
   `;
 }
@@ -913,7 +913,10 @@ function cdtWalkMarkup(): string {
       return `
         <li class="cdt-step ${step.isLess ? 'cdt-accept' : 'cdt-reject'}">
           <span class="cdt-step-index">${index}</span>
-          <span class="cdt-step-threshold mono-block">T[${index}] = ${step.threshold.toString(16).toUpperCase().padStart(16, '0')}</span>
+          <span class="cdt-step-threshold mono-block">
+            T[${index}] = ${step.threshold.toString(16).toUpperCase().padStart(16, '0')}
+            <span class="cdt-step-probability">Chance of passing: ${formatProbabilityPercent(Number(step.threshold) / Number(TWO_POW_64))}</span>
+          </span>
           ${decision}
         </li>
       `;
