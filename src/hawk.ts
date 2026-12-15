@@ -678,7 +678,7 @@ export function solveCosetLinear(
 
 /**
  * The same solve with a real discrete-Gaussian coset offset: c' = c + 2z with
- * every z_i drawn from the table this lab labels T_1 through the same constant-time
+ * every z_i drawn from the table this lab labels T_1 through the same fixed-length
  * CDT walk the sampler exhibit shows. Adding 2z preserves c' ≡ c (mod 2), so
  * the parity coset — and therefore the verifier's message binding — is intact,
  * while the integer coordinates are now randomised per signature.

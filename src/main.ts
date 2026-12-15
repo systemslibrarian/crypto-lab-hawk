@@ -770,15 +770,14 @@ function statusMarkup(): string {
 const TWO_POW_64 = 2n ** 64n;
 
 /**
- * Synchronized bell-curve panel for the CDT walk. It makes "how many thresholds
- * the word falls under = magnitude" visually obvious by linking the table
- * comparisons back to the Gaussian they implement.
+ * Synchronized probability chart for the CDT walk. Each bar is computed from
+ * this table's integer thresholds and the fair sign draw for nonzero magnitudes.
  *
  * Each threshold T[k] is the discrete-Gaussian TAIL mass P(|X| > k) scaled to
  * 2^64 (descending). The uniform 64-bit word w picks a horizontal tail
  * fraction f = w / 2^64. "w < T[k]" means f lands inside the tail beyond
  * magnitude k, so the count of thresholds crossed IS the magnitude. We draw:
- *   - top: the real discrete-Gaussian PMF, with the reached |magnitude| bar(s)
+ *   - top: the classroom table's signed output probabilities, with the reached |magnitude| bar(s)
  *     highlighted and the shaded tail region the crossings correspond to;
  *   - bottom: a probability track from 0 to 1 with each visible
  *     threshold marked and the word's fraction f drawn as a moving needle.
@@ -790,7 +789,16 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const plotW = width - pad.left - pad.right;
   const plotH = height - pad.top - pad.bottom;
 
-  const pmf = discreteGaussianPmf(EXPECTED_SIGMA, cdt.trace.table.length);
+  const table = cdt.trace.table;
+  const pmf: Array<[number, number]> = [];
+  for (let k = -table.length; k <= table.length; k += 1) {
+    const magnitude = Math.abs(k);
+    const lower = table[magnitude] ?? 0n;
+    const upper = magnitude === 0 ? TWO_POW_64 : table[magnitude - 1];
+    const count = upper - lower;
+    const outcomes = magnitude === 0 ? TWO_POW_64 : 2n * TWO_POW_64;
+    pmf.push([k, Number(count) / Number(outcomes)]);
+  }
   const xs = pmf.map(([k]) => k);
   const xMin = xs[0];
   const xMax = xs[xs.length - 1];
@@ -843,7 +851,6 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const trackX0 = pad.left;
   const trackX1 = width - pad.right;
   const trackW = trackX1 - trackX0;
-  const table = cdt.trace.table;
   const f = Number(cdt.trace.randomWord) / Number(TWO_POW_64);
   const pScale = (prob: number) => trackX0 + prob * trackW;
 
@@ -862,10 +869,10 @@ function cdtBellPanel(cdt: CdtWalkState): string {
   const wordLabel = `After ${visible} of ${table.length} comparisons, the word is strictly below ${highlightMag} of the thresholds checked.`;
 
   return `
-    <figure class="cdt-bell" aria-label="Discrete Gaussian bell curve showing how many thresholds the random word falls under equals its magnitude">
-      <figcaption class="eyebrow">Same draw, on the bell curve</figcaption>
+    <figure class="cdt-bell" aria-label="Classroom table output probabilities with the current sample magnitude highlighted">
+      <figcaption class="eyebrow">Same draw, on the table’s distribution</figcaption>
       <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img">
-        <title>Discrete Gaussian with the reached magnitude highlighted and the word's tail position marked</title>
+        <title>Signed probabilities from the classroom table, with the reached magnitude and word position marked</title>
         <g class="cdt-bell-tails">${tailShade}</g>
         <g class="cdt-bell-bars">${bars}</g>
         <g class="cdt-bell-ticks">${xTicks}</g>
@@ -873,7 +880,7 @@ function cdtBellPanel(cdt: CdtWalkState): string {
         <g class="cdt-track-thresholds">${thresholdMarks}</g>
         ${needle}
       </svg>
-      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The lower track places the random word and table thresholds on the full 0-to-1 scale. Each comparison row gives its chance of passing as the table threshold divided by 2⁶⁴. The highlighted bar and tick mark the current magnitude on the reference curve.</p>
+      <p class="mini-note">${wordLabel} Each strict comparison that passes adds one to the magnitude. The lower track places the random word and table thresholds on the full 0-to-1 scale. A comparison passes with probability equal to its threshold divided by 2⁶⁴. The bars show the probabilities of signed outputs from this table. Each nonzero magnitude divides its probability equally between the two signs. The histogram above uses the ideal Gaussian as its reference.</p>
     </figure>
   `;
 }
