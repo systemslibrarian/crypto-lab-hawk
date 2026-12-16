@@ -503,9 +503,19 @@ function svgHistogram(
   const figLabel = previewOnly
     ? `Preview of the theoretical discrete Gaussian PMF at sigma ${EXPECTED_SIGMA}; observed bars appear after sampling`
     : `Observed discrete Gaussian samples versus the theoretical PMF at sigma ${EXPECTED_SIGMA}`;
+  const counts = new Map(histogram);
+  const probabilities = new Map(pmf);
+  const rows = xs.map((k) => {
+    const count = counts.get(k) ?? 0;
+    const reference = probabilities.get(k);
+    return `<tr><th scope="row">${k}</th>
+      <td>${previewOnly ? '—' : count.toLocaleString()}</td>
+      <td>${previewOnly ? '—' : formatProbabilityPercent(count / totalSamples)}</td>
+      <td>${reference === undefined ? '—' : formatProbabilityPercent(reference)}</td></tr>`;
+  }).join('');
 
   return `
-    <figure class="histogram-figure ${previewOnly ? 'histogram-preview' : ''}" aria-label="${figLabel}">
+    <figure class="histogram-figure ${previewOnly ? 'histogram-preview' : ''}" aria-label="${figLabel}" tabindex="-1">
       <svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img">
         <title>${previewOnly ? 'Theoretical discrete Gaussian PMF (preview)' : 'Observed sample distribution and theoretical PMF'}</title>
         <g class="hist-grid-group">${yTicks}</g>
@@ -519,6 +529,17 @@ function svgHistogram(
         <span class="legend-chip"><span class="swatch swatch-theory" aria-hidden="true"></span>Gaussian reference over the shown range, σ=${EXPECTED_SIGMA}</span>
       </figcaption>
     </figure>
+    <details class="histogram-data">
+      <summary>Gaussian chart values</summary>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Gaussian distribution values">
+        <table class="compare-table">
+          <caption>${previewOnly ? 'Gaussian reference. Run the samplers to add observed values.' : `Counts from ${totalSamples.toLocaleString()} classroom table draws`}</caption>
+          <thead><tr><th scope="col">Integer k</th><th scope="col">Count</th>
+            <th scope="col">Observed</th><th scope="col">Gaussian reference</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </details>
   `;
 }
 

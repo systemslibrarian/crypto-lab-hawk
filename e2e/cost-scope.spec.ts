@@ -163,9 +163,16 @@ test('the bell curve includes and marks the most extreme table output', async ({
   await expect(tailReference).toHaveText('k=-7, expected=0.000161%');
   await expect(sampler.locator('.cdt-aggregate')).toContainText('Latest landed at k = -7');
   await expect(sampler.locator('.hist-axis-ticks')).toContainText('-7');
-  await sampler.getByRole('button', { name: /Sample both distributions/ }).click();
+  const table = sampler.getByRole('table');
+  await sampler.getByText('Gaussian chart values', { exact: true }).press('Enter');
+  const tail = table.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '-7', exact: true }) });
+  await expect(tail.getByRole('cell')).toHaveText(['—', '—', '0.000161%']);
+  await sampler.getByRole('button', { name: /Sample both distributions/ }).press('Enter');
   await expect(sampler.locator('.hist-bars title')).toHaveText('k=-7, observed=100.00%');
-  const scan = await new AxeBuilder({ page }).include('.cdt-section')
+  await expect(sampler.locator('.histogram-figure')).toBeFocused();
+  await sampler.getByText('Gaussian chart values', { exact: true }).press('Enter');
+  await expect(tail.getByRole('cell')).toHaveText(['4,096', '100.00%', '0.000161%']);
+  const scan = await new AxeBuilder({ page }).include('.cdt-section').include('.histogram-data')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });
