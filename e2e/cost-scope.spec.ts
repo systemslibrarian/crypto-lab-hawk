@@ -149,6 +149,10 @@ test('the bell curve includes and marks the most extreme table output', async ({
   });
   await page.goto('./#exhibit-gaussian');
   const sampler = page.locator('#exhibit-gaussian');
+  const reference = sampler.locator('.flow-card').filter({ has: page.getByRole('heading', { name: 'HAWK reference signing path' }) });
+  await expect(reference).toContainText('walk both parity tables and select the required coset');
+  await expect(reference).toContainText('restart the signature if its norm check fails');
+  await expect(sampler).toContainText('Gaussian reference over the displayed integers');
   await sampler.getByRole('button', { name: 'New random draw' }).click();
   await sampler.getByRole('button', { name: 'Run to end' }).click();
   await expect(sampler.locator('.cdt-final')).toHaveText('Magnitude 7 × -1 = -7');

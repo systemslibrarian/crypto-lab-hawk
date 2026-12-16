@@ -1978,22 +1978,22 @@ function render(): void {
         <div class="section-heading">
           <span class="eyebrow">Exhibit 2</span>
           <h2 id="exhibit-two-title">The Gaussian Sampling Difference</h2>
-          <p>HAWK samples a ${termChip('discrete-gaussian')} over Z with fixed integer tables (a ${termChip('cdt')}). Floating-point reference Falcon implementations sample over a lattice with ${termChip('rejection-sampling', 'rejection sampling')}. The histogram below overlays observed counts on the closed-form theoretical PMF.</p>
+          <p>HAWK signing uses fixed integer tables (a ${termChip('cdt')}) to approximate a ${termChip('discrete-gaussian')} on the required even or odd integers for each coefficient. Falcon's reference signing path uses ${termChip('rejection-sampling', 'rejection sampling')} within its Gaussian sampler. The histogram compares this lab’s table draws with a Gaussian reference over the displayed integers.</p>
         </div>
         <div class="two-column">
           <article class="flow-card accent-amber">
             <h3>Falcon reference path (floating point)</h3>
-            <pre>hash message -> target c
-Babai rounding over lattice basis
-floating-point FFT and Gaussian steps
+            <pre>hash salt and message to a target
+sample a nearby lattice point using Gaussian draws
+use a floating-point FFT representation
 constant-time audit burden stays high</pre>
           </article>
           <article class="flow-card accent-gold">
-            <h3>HAWK path (the published design)</h3>
-            <pre>hash salt || message -> h in Z^(2n)
-table lookup in two fixed CDTs
-integer polynomial arithmetic only
-no transcendental functions anywhere</pre>
+            <h3>HAWK reference signing path</h3>
+            <pre>derive a parity target from the message and secret basis
+walk both parity tables and select the required coset
+use integer polynomial arithmetic
+restart the signature if its norm check fails</pre>
           </article>
         </div>
         <div class="honesty-callout" role="note">
