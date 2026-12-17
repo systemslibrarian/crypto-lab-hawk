@@ -8,7 +8,7 @@ Browser-based educational demo of HAWK, the post-quantum signature scheme by Lé
 
 This is a Vite + TypeScript + vanilla CSS educational lab that compares Falcon, ML-DSA, and HAWK side by side. The simplified signing model uses dimensions 512 and 1024 and illustrates selected algebra from the HAWK v1.1 specification dated February 5, 2025. It is intentionally not a production implementation and does not claim byte-exact compatibility with the official reference code.
 
-HAWK’s designers used concrete cryptanalysis and lattice-reduction experiments to estimate the security of the practical parameter sets. They treated the formal reduction to one-more approximate shortest vector as a separate argument about the design. See [HAWK v1.1, introduction and §§5–6](https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=2).
+HAWK’s designers used concrete cryptanalysis and lattice-reduction experiments to estimate the security of the practical parameter sets. Direct recovery of an equivalent signing key from the public Gram matrix is an instance of search module-LIP. The specification separately reduces breaking strong unforgeability to the one-more approximate shortest vector problem (omSVP) under its stated assumptions. See [HAWK v1.1, introduction and §§5–6](https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=2).
 
 The emphasis is on HAWK's architectural differences from Falcon:
 
