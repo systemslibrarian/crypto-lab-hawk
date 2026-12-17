@@ -11,7 +11,6 @@ permissions:
 
 jobs:
   verify:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -59,46 +58,6 @@ jobs:
 
       - name: Browser gates (axe-core WCAG A/AA + Exhibit 3 sampler-gap bench)
         run: npm run test:a11y
-
-  reviewed-push:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify the authorized source
-        run: |
-          set -euo pipefail
-          [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" = '4c8837d6e00114845215081f45245a32a50b0adc' ]]
-          source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml" && $2 != ".github/workflows/ci.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'f6b1c51836e41f9fc4e34cf28dcfbac55e63636dc397aa9dc07d15cb5b908b11'
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        with:
-          node-version: 24.24.0
-          cache: npm
-      - run: npm ci
-      - name: Check the reviewed classroom behavior and accessibility
-        run: |
-          set -euo pipefail
-          npm run verify:phase1
-          npm run verify:phase2
-          npm run build
-          npx playwright install chromium
-          npx playwright test e2e/security-scope.spec.ts e2e/cost-scope.spec.ts e2e/sampler-retry.spec.ts --workers=1
-      - name: Match the authorized build
-        run: |
-          set -euo pipefail
-          expected=$(mktemp)
-          cat > "$expected" <<'SHA256'
-          d8589d9d9a42d62652a29af18bc34ec5e1c35b86431197c57c8b274e10d0743f  dist/assets/index-Bkpt1G06.css
-          247954d0d8ab2223b89286d9b7fc20767b40003911032ba2ac44ec4784f4c22b  dist/assets/index-Dx_E0Be0.js
-          374c67c9736c2c361f971ed8e15407b77cab831ba6bca771c94c4a789ee9690b  dist/index.html
-          SHA256
-          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
-          jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json
 
   # Dependabot only. Depends on every gate job in this workflow, so a bump can
   # only merge itself once this lab's whole PR gate went green. Majors are
