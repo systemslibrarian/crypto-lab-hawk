@@ -157,7 +157,7 @@ type LearningStep = { href: string; index: string; title: string; blurb: string 
 
 const learningPath: LearningStep[] = [
   { href: '#exhibit-schemes', index: '01', title: 'Meet the three schemes', blurb: 'Where Falcon, ML-DSA, and HAWK each pay their cost.' },
-  { href: '#exhibit-lip', index: '02', title: 'See the hard problem', blurb: 'Why a short basis is secret and a long one is public.' },
+  { href: '#exhibit-lip', index: '02', title: 'Compare two lattice bases', blurb: 'See how basis choice affects rounding. HAWK publishes a Gram matrix.' },
   { href: '#exhibit-gaussian', index: '03', title: 'Watch the sampler', blurb: 'Integer table walk versus floating-point rejection.' },
   { href: '#exhibit-signing', index: '04', title: 'Sign and verify', blurb: 'A full round-trip with the identity shown in the open.' },
   { href: '#glossary', index: '05', title: 'Check your understanding', blurb: 'Glossary of terms, then a six-question self-check.' },
@@ -1967,7 +1967,7 @@ function render(): void {
         <div class="section-heading">
           <span class="eyebrow">Exhibit 1.5</span>
           <h2 id="exhibit-lip-title">What module-LIP actually means</h2>
-          <p>Direct key recovery for HAWK is a search instance of the ${termChip('module-lip', 'Lattice Isomorphism Problem')}: given two <em>isometric</em> ${termChip('lattice', 'lattices')} — for HAWK, the public Gram matrix Q and the identity form it is equivalent to — find the isometry relating them (<a href="https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=64">HAWK v1.1 §6.6, Definition 7</a>). The HAWK v1.1 proof separately reduces strong unforgeability to omSVP under its stated assumptions. Relating two bases of one lattice is <em>not</em> that problem: the change of basis between those is linear algebra. What the two views below show is why the answer is worth having — they span <em>the same lattice</em>, only the basis differs, and only the short one makes signing easy.</p>
+          <p>Direct key recovery for HAWK is a search instance of the ${termChip('module-lip', 'Lattice Isomorphism Problem')}: given two <em>isometric</em> ${termChip('lattice', 'lattices')} — for HAWK, the public Gram matrix Q and the identity form it is equivalent to — find the isometry relating them (<a href="https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=64">HAWK v1.1 §6.6, Definition 7</a>). The HAWK v1.1 proof separately reduces strong unforgeability to omSVP under its stated assumptions. Relating two bases of one lattice is <em>not</em> that problem: the change of basis between those is linear algebra. Both bases below span the same classroom grid. Changing the basis can change the point returned by coordinate rounding. This picture illustrates rounding in two dimensions.</p>
         </div>
         ${lipMarkup()}
         ${cryptanalysisMarkup()}

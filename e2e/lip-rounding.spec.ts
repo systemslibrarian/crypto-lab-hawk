@@ -72,6 +72,11 @@ test('a skew-basis rounding result can differ from the closest grid point', asyn
   await pauseSigningSelfTest(page);
   await page.goto('.');
   const exhibit = page.locator('#exhibit-lip');
+  const guide = page.getByRole('navigation', { name: 'Suggested learning path' });
+  await expect(guide.getByRole('link', { name: /Compare two lattice bases/ }))
+    .toContainText('HAWK publishes a Gram matrix.');
+  await expect(exhibit.locator('.section-heading'))
+    .toContainText('Changing the basis can change the point returned by coordinate rounding.');
   const handle = exhibit.getByRole('slider', { name: /Hash target position/ });
   await expect(handle).toHaveAttribute('aria-valuetext', 'target at 1.3, 1.7 in lattice units');
   await handle.press('ArrowDown');
