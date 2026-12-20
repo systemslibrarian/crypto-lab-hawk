@@ -246,7 +246,7 @@ const quizQuestions: QuizQuestion[] = [
     ],
     correct: 1,
     explain:
-      'Straznickas and Weis showed the public Gram matrix Q alone determines a rank-n lattice whose shortest vector is the τ-cocycle B⁻¹τ(B). That lattice is near-hypercubic, so a known reduction recovers it with shortest-vector calls in dimension n/2 + 1 — half the dimension HAWK’s parameters were sized against. No side channel, no hash break, no quantum computer: the assumption itself was weaker than believed.',
+      'Straznickas and Weis showed the public Gram matrix Q alone determines a rank-n lattice whose shortest vector is the τ-cocycle B⁻¹τ(B). That lattice is near-hypercubic, so a known reduction recovers it with shortest-vector calls in dimension n/2 + 1 — half the dimension HAWK’s parameters were sized against. The assumption itself was weaker than believed. Quantum computers already exist, but Q-Day would require one capable of compromising deployed public-key systems. This result used ordinary computers.',
   },
   {
     id: 'q-standard',
