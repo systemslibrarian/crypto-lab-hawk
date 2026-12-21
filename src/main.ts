@@ -316,7 +316,6 @@ const state: {
   activeGlossary: string | null;
   quiz: QuizState;
   selfTest: SelfTestState;
-  copied: string | null;
 } = {
   selectedScheme: 'hawk',
   paramSet: (localStorage.getItem('hawk-param') as ParamKey | null) === '1024' ? '1024' : '512',
@@ -342,11 +341,11 @@ const state: {
   activeGlossary: null,
   quiz: { answers: {}, score: null },
   selfTest: 'idle',
-  copied: null,
 };
 
 const schemeOrder: SchemeKey[] = ['falcon', 'mldsa', 'hawk'];
 let signingGeneration = 0;
+let clipboardWritePending = false;
 
 function setLiveMessage(message: string): void {
   state.liveMessage = message;
@@ -736,14 +735,14 @@ function signingMarkup(): string {
       <div>
         <div class="log-head">
           <span class="eyebrow">Salt</span>
-          ${copyButton('salt', state.signing.saltHex, 'salt')}
+          ${copyButton('salt', state.signing.saltHex)}
         </div>
         <p class="mono-block">${escapeHtml(state.signing.saltHex)}</p>
       </div>
       <div>
         <div class="log-head">
           <span class="eyebrow">s1 = c1 preview (first 12 coordinates)</span>
-          ${copyButton('s1 preview', state.signing.s1Preview, 's1')}
+          ${copyButton('s1 preview', state.signing.s1Preview)}
         </div>
         <p class="mono-block">${escapeHtml(state.signing.s1Preview)}</p>
       </div>
@@ -1425,9 +1424,8 @@ function transparencyMarkup(): string {
   `;
 }
 
-function copyButton(label: string, payload: string, key: string): string {
-  const copied = state.copied === key;
-  return `<button class="copy-button${copied ? ' copied' : ''}" type="button" data-copy-text="${escapeHtml(payload)}" data-copy-key="${escapeHtml(key)}" aria-label="Copy ${escapeHtml(label)}">${copied ? '✓ Copied' : 'Copy'}</button>`;
+function copyButton(label: string, payload: string): string {
+  return `<span class="copy-control"><button class="copy-button" type="button" data-copy-text="${escapeHtml(payload)}" aria-label="Copy ${escapeHtml(label)}">Copy</button><span class="copy-status" role="status"></span></span>`;
 }
 
 function termChip(slug: string, label?: string): string {
@@ -2871,9 +2869,8 @@ function bindEvents(): void {
 
   document.querySelectorAll<HTMLButtonElement>('[data-copy-text]').forEach((button) => {
     button.addEventListener('click', () => {
-      const text = button.dataset.copyText ?? '';
-      const key = button.dataset.copyKey ?? null;
-      void copyToClipboard(text, key);
+      const status = button.parentElement!.querySelector<HTMLElement>('.copy-status')!;
+      void copyToClipboard(button.dataset.copyText ?? '', status);
     });
   });
 }
@@ -2985,22 +2982,21 @@ function prefersReducedMotion(): boolean {
   return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 }
 
-async function copyToClipboard(text: string, key: string | null): Promise<void> {
+async function copyToClipboard(text: string, status: HTMLElement): Promise<void> {
+  if (clipboardWritePending) {
+    status.textContent = 'Wait for the current copy to finish.';
+    return;
+  }
+
+  clipboardWritePending = true;
+  status.textContent = 'Copying…';
   try {
     await navigator.clipboard.writeText(text);
-    state.copied = key;
-    setLiveMessage('Copied to clipboard.');
-    render();
-    if (key) {
-      globalThis.setTimeout(() => {
-        if (state.copied === key) {
-          state.copied = null;
-          render();
-        }
-      }, 1600);
-    }
+    status.textContent = 'Copied.';
   } catch {
-    setLiveMessage('Clipboard copy was blocked by the browser.');
+    status.textContent = 'Could not copy.';
+  } finally {
+    clipboardWritePending = false;
   }
 }
 

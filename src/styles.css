@@ -1977,9 +1977,16 @@ blockquote footer {
   color: var(--text);
 }
 
-.copy-button.copied {
-  border-color: rgba(0, 255, 136, 0.4);
-  color: var(--green);
+.copy-control {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.copy-status {
+  color: var(--text);
+  font-size: 0.8rem;
 }
 
 /* Glossary */

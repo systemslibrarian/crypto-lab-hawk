@@ -1,58 +1,70 @@
-name: Deploy to GitHub Pages
+name: Publish reviewed Hawk ordinary signing copy feedback
 
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup Node
-        uses: actions/setup-node@v7
+      - uses: actions/checkout@v7
         with:
-          node-version: 20
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build site
-        run: npm run build
-
-      - name: Verify crypto round-trips before publishing
-        run: npm test
-
-      - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
-
-      - name: Accessibility gate (axe-core, WCAG A/AA)
-        run: npm run test:a11y
-
-      - name: Upload artifact
-        uses: actions/upload-pages-artifact@v5
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify reviewed parent and changed files
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "3b7d3ca5b9ec0efca0867193c760da54e75ea415"
+          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/hawk-student-reviewed-paths
+          printf '%s\n' .github/workflows/ci.yml .github/workflows/deploy.yml e2e/signing-state.spec.ts src/main.ts src/styles.css | diff - /tmp/hawk-student-reviewed-paths
+          test "$(git rev-parse HEAD:.github/workflows/ci.yml)" = "07266ca1906aa359177857f0797d120d7d6439a0"
+          test "$(git rev-parse HEAD:e2e/signing-state.spec.ts)" = "c6d118062ca53a1bfe93cd627dfbd33ff621b2c1"
+          test "$(git rev-parse HEAD:src/main.ts)" = "e85dd48acdd168ba77c0923110cdee680fcd86e5"
+          test "$(git rev-parse HEAD:src/styles.css)" = "ecfab4ab073d49d674a8852b57b23faafca6a9ff"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24.24.0'
+      - run: npm ci --no-audit --no-fund
+      - run: npm run verify:phase1
+      - run: npm run build
+      - run: npm exec -- playwright install --with-deps chromium --only-shell
+      - run: |
+          npm exec -- playwright test e2e/signing-state.spec.ts --grep 'a rejected tighter bound labels the last accepted signature as previous evidence$|changing signing inputs retires a pending result and leaves focus on the new settings$|ordinary signing copy reports the outcome beside the value and keeps keyboard focus$' --workers=1
+      - name: Verify reviewed production assets
+        run: |
+          set -euo pipefail
+          cat > /tmp/hawk-student-reviewed.sha256 <<'CHECKSUMS'
+          466e0acdd9220beea15a52eb975fd4926c36123d578e9e320fb8fcc780000428  dist/assets/index-BQCCqTX6.css
+          a7ca93daa60f5f3aa3758682ab43d19253350edac62b127c604a14d930685ea8  dist/assets/index-DzkvET7d.js
+          12f2062bb9b010f23f2beba5141bbc12e12c5dd92ea4eefe02699ec94e4955c9  dist/index.html
+          CHECKSUMS
+          sha256sum --check /tmp/hawk-student-reviewed.sha256
+          test "$(find dist -type f | wc -l)" -eq 3
+      - name: Record deployment revision and run
+        run: |
+          printf '{"sha":"%s","run":"%s"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > dist/deployment.json
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
   deploy:
     needs: build
-    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

@@ -112,3 +112,82 @@ test('changing signing inputs retires a pending result and leaves focus on the n
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
   expect(audit.violations).toEqual([]);
 });
+
+test('ordinary signing copy reports the outcome beside the value and keeps keyboard focus', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.addInitScript(() => {
+    const digest = SubtleCrypto.prototype.digest;
+    SubtleCrypto.prototype.digest = function (algorithm, data) {
+      if (new TextDecoder().decode(data).endsWith('crypto-lab-hawk self-test')) {
+        return new Promise<ArrayBuffer>(() => {});
+      }
+      return digest.call(this, algorithm, data);
+    };
+    const random = Crypto.prototype.getRandomValues;
+    Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(data: T): T {
+      if (data instanceof Uint8Array && data.length === 24) {
+        data.fill(0x42);
+        return data;
+      }
+      return random.call(this, data) as T;
+    };
+    let attempts = 0;
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        async writeText(text: string) {
+          attempts++;
+          document.body.dataset.clipboardAttempts = String(attempts);
+          if (attempts === 1) {
+            await new Promise<void>(resolve => {
+              document.addEventListener('complete-signing-copy', () => resolve(), { once: true });
+            });
+          }
+          if (attempts === 2) throw new DOMException('Access denied', 'NotAllowedError');
+          document.body.dataset.copiedClassroomValue = text;
+        },
+      },
+    });
+  });
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('./#exhibit-signing');
+  const section = page.locator('#exhibit-signing');
+  const message = section.getByLabel('Message');
+  await message.fill('Synthetic signing lesson');
+  await section.getByRole('button', { name: /Generate HAWK-512/ }).press('Enter');
+  await expect(section.getByRole('group', { name: 'Signing statistics' }).getByText('PASS', { exact: true })).toBeVisible();
+  const salt = section.getByRole('button', { name: 'Copy salt', exact: true });
+  const preview = section.getByRole('button', { name: 'Copy s1 preview', exact: true });
+  const saltStatus = salt.locator('..').getByRole('status');
+  const previewStatus = preview.locator('..').getByRole('status');
+  const expectedSalt = Buffer.alloc(24, 0x42).toString('hex');
+  await salt.press('Enter');
+  await expect(page.locator('body')).toHaveAttribute('data-clipboard-attempts', '1');
+  await expect(saltStatus).toHaveText('Copying…');
+  await preview.press('Enter');
+  await expect(previewStatus).toHaveText('Wait for the current copy to finish.');
+  await expect(page.locator('body')).toHaveAttribute('data-clipboard-attempts', '1');
+  await salt.focus();
+  await page.evaluate(() => document.dispatchEvent(new Event('complete-signing-copy')));
+  await expect(page.locator('body')).toHaveAttribute('data-copied-classroom-value', expectedSalt);
+  await expect(salt).toBeFocused();
+  await expect(saltStatus).toHaveText('Copied.');
+
+  await salt.press('Enter');
+  await expect(saltStatus).toHaveText('Could not copy.');
+  await expect(salt).toBeFocused();
+
+  const expectedPreview = await preview.getAttribute('data-copy-text');
+  await preview.press('Enter');
+  await expect(previewStatus).toHaveText('Copied.');
+  await expect(page.locator('body')).toHaveAttribute('data-copied-classroom-value', expectedPreview!);
+  await expect(preview).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#exhibit-signing .copy-control')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await message.fill('Updated lesson message');
+  await expect(section.getByRole('group', { name: 'Signing statistics' })).toHaveCount(0);
+  await expect(salt).toHaveCount(0);
+  await expect(message).toBeFocused();
+});
