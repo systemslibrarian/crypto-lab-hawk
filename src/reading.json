@@ -1,0 +1,26 @@
+[
+  {
+    "label": "ML-DSA comparison standard",
+    "citation": "National Institute of Standards and Technology (US). Module-lattice-based digital signature standard. 2024.",
+    "doi": "10.6028/NIST.FIPS.204",
+    "catalogId": "CL11488",
+    "checkedUtc": "2026-12-21",
+    "note": "The defining standardized-signature construction for the separate ML-DSA comparison."
+  },
+  {
+    "label": "Ed25519 comparison standard",
+    "citation": "S. Josefsson, I. Liusvaara. Edwards-Curve Digital Signature Algorithm (EdDSA). RFC 8032, RFC Editor, 2017.",
+    "doi": "10.17487/RFC8032",
+    "catalogId": "CL18623",
+    "checkedUtc": "2026-12-21",
+    "note": "The defining EdDSA specification for the separate Ed25519 comparison."
+  },
+  {
+    "label": "SHA-2 component",
+    "citation": "National Institute of Standards and Technology (US). Secure Hash Standard (SHS). FIPS 180-4, NIST, 2015.",
+    "doi": "10.6028/NIST.FIPS.180-4",
+    "catalogId": "CL18621",
+    "checkedUtc": "2026-12-21",
+    "note": "The defining SHA-256 and SHA-512 function specification for the hash component."
+  }
+]
