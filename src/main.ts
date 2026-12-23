@@ -153,14 +153,19 @@ const crossLinks: CrossLink[] = [
   { name: 'crypto-lab-kyberslash', href: 'https://github.com/systemslibrarian/crypto-lab-kyberslash', blurb: 'Side-channel timing case study' },
 ];
 
-type LearningStep = { href: string; index: string; title: string; blurb: string };
+type StripItem = { href: string; index: string; title: string };
 
-const learningPath: LearningStep[] = [
-  { href: '#exhibit-schemes', index: '01', title: 'Meet the three schemes', blurb: 'Where Falcon, ML-DSA, and HAWK each pay their cost.' },
-  { href: '#exhibit-lip', index: '02', title: 'Compare two lattice bases', blurb: 'See how basis choice affects rounding. HAWK publishes a Gram matrix.' },
-  { href: '#exhibit-gaussian', index: '03', title: 'Watch the sampler', blurb: 'Integer table walk versus floating-point rejection.' },
-  { href: '#exhibit-signing', index: '04', title: 'Sign and verify', blurb: 'A full round-trip with the identity shown in the open.' },
-  { href: '#glossary', index: '05', title: 'Check your understanding', blurb: 'Glossary of terms, then a six-question self-check.' },
+// The exhibit strip: every exhibit, in page order, under its own heading. The
+// numbers follow the exhibits' own eyebrows, so "Exhibit 1.5" in the page copy
+// and 01.5 in the strip name the same section.
+const exhibitStrip: StripItem[] = [
+  { href: '#exhibit-schemes', index: '01', title: 'The Three Lattice Signatures' },
+  { href: '#exhibit-lip', index: '01.5', title: 'What module-LIP actually means' },
+  { href: '#exhibit-gaussian', index: '02', title: 'The Gaussian Sampling Difference' },
+  { href: '#exhibit-signing', index: '03', title: 'HAWK Signing In Action' },
+  { href: '#exhibit-roadmap', index: '04', title: 'Standardization Roadmap' },
+  { href: '#exhibit-deploy', index: '05', title: 'Why This Matters For Deployment' },
+  { href: '#glossary', index: '06', title: 'Glossary & self-check' },
 ];
 
 type CompareRow = { dimension: string; falcon: string; mldsa: string; hawk: string };
@@ -1436,28 +1441,34 @@ function termChip(slug: string, label?: string): string {
   return `<button class="term-chip" type="button" data-term="${escapeHtml(slug)}" aria-describedby="glossary-${escapeHtml(slug)}" title="${escapeHtml(entry.short)}">${escapeHtml(label ?? entry.term)}</button>`;
 }
 
-function learningPathMarkup(): string {
-  const steps = learningPath
+function exhibitStripMarkup(): string {
+  const items = exhibitStrip
     .map(
-      (step) => `
-        <li>
-          <a class="path-step" href="${step.href}" data-path-step>
-            <span class="path-index" aria-hidden="true">${step.index}</span>
-            <span class="path-body">
-              <span class="path-title">${escapeHtml(step.title)}</span>
-              <span class="path-blurb">${escapeHtml(step.blurb)}</span>
-            </span>
-          </a>
-        </li>`,
+      (item) =>
+        `<li><a class="exhibit-strip-item" href="${item.href}"${location.hash === item.href ? ' aria-current="true"' : ''}><span class="exhibit-strip-num" aria-hidden="true">${item.index}</span> ${escapeHtml(item.title)}</a></li>`,
     )
     .join('');
 
   return `
-    <nav class="learning-path" aria-label="Suggested learning path">
-      <p class="eyebrow">Start here · a five-step tour</p>
-      <ol class="path-list">${steps}</ol>
+    <nav class="exhibit-strip" aria-label="Exhibits">
+      <ol role="list">${items}</ol>
     </nav>
   `;
+}
+
+/**
+ * Underline the strip entry for the exhibit the reader last jumped to. The
+ * strip is redrawn with the page, so render() reads the hash too; this keeps
+ * the mark current between renders.
+ */
+function markCurrentExhibit(): void {
+  document.querySelectorAll<HTMLAnchorElement>('.exhibit-strip-item').forEach((link) => {
+    if (link.hash === location.hash) {
+      link.setAttribute('aria-current', 'true');
+    } else {
+      link.removeAttribute('aria-current');
+    }
+  });
 }
 
 function comparisonTableMarkup(): string {
@@ -1872,6 +1883,21 @@ function render(): void {
           <h1 class="cl-hero-title" id="hero-title">HAWK</h1>
           <p class="cl-hero-sub">Lattice-signature design case study · withdrawn from NIST PQ, July 2026</p>
           <p class="cl-hero-desc">Explore HAWK’s verification identity in a classroom model and compare its sampler design with Falcon and ML-DSA. Reference HAWK signing and verification use integer arithmetic. Reference key generation emulates binary64, and the original optimized AVX2 implementation uses floating point.</p>
+          <div class="hero-meta">
+            <div class="hero-actions">
+              <span class="status-badge round-status">Withdrawn from NIST PQC, July 2026</span>
+              <span class="status-badge caution">Educational build only</span>
+              <a class="status-badge cryptanalysis" href="#cryptanalysis-2026">Why it was withdrawn</a>
+              ${selfTestBadgeMarkup()}
+            </div>
+            <!-- role="status" so the aria-label is not discarded: ARIA prohibits a
+                 name on a role-less div, and browsers drop it silently. status also
+                 carries the implicit aria-live="polite" already declared here. -->
+            <div class="hero-live" role="status" aria-live="polite" aria-label="Live stats from this session">
+              <p class="eyebrow">Live from this session</p>
+              ${heroLiveStatsMarkup()}
+            </div>
+          </div>
         </div>
         <div class="cl-hero-side">
           <aside class="cl-hero-withdrawn" role="note" aria-label="Standardization status">
@@ -1888,23 +1914,8 @@ function render(): void {
           </aside>
         </div>
       </header>
-      <div class="hero-meta">
-        <div class="hero-actions">
-          <span class="status-badge round-status">Withdrawn from NIST PQC, July 2026</span>
-          <span class="status-badge caution">Educational build only</span>
-          <a class="status-badge cryptanalysis" href="#cryptanalysis-2026">Why it was withdrawn</a>
-          ${selfTestBadgeMarkup()}
-        </div>
-        <!-- role="status" so the aria-label is not discarded: ARIA prohibits a
-             name on a role-less div, and browsers drop it silently. status also
-             carries the implicit aria-live="polite" already declared here. -->
-        <div class="hero-live" role="status" aria-live="polite" aria-label="Live stats from this session">
-          <p class="eyebrow">Live from this session</p>
-          ${heroLiveStatsMarkup()}
-        </div>
-      </div>
 
-      ${learningPathMarkup()}
+      ${exhibitStripMarkup()}
 
       <section class="exhibit" id="exhibit-schemes" aria-labelledby="exhibit-one-title">
         <div class="section-heading">
@@ -2128,15 +2139,6 @@ restart the signature if its norm check fails</pre>
         </div>
       </section>
     </main>
-
-    <footer class="site-footer" aria-label="Site footer">
-      <blockquote>
-        Whether therefore ye eat, or drink, or whatsoever ye do, do all to the glory of God.
-        <footer>1 Corinthians 10:31</footer>
-      </blockquote>
-      <p class="footer-meta">Related demos: <a href="https://systemslibrarian.github.io/crypto-lab-falcon-seal/" rel="noopener" target="_blank">crypto-lab-falcon-seal</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-dilithium-seal/" rel="noopener" target="_blank">crypto-lab-dilithium-seal</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/" rel="noopener" target="_blank">crypto-lab-sphincs-ledger</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-multivariate/" rel="noopener" target="_blank">crypto-lab-multivariate</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-hybrid-sign/" rel="noopener" target="_blank">crypto-lab-hybrid-sign</a></p>
-      <p class="footer-meta">crypto-lab-hawk &middot; Educational build &middot; HAWK v1.1 framing &middot; <a href="https://github.com/systemslibrarian/crypto-lab-hawk" rel="noopener" target="_blank">Source on GitHub</a></p>
-    </footer>
   `;
 
   bindEvents();
@@ -3070,4 +3072,5 @@ state.cdt = {
 };
 
 render();
+window.addEventListener('hashchange', markCurrentExhibit);
 void runSelfTest();

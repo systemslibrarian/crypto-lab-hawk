@@ -18,7 +18,7 @@ The emphasis is on HAWK's architectural differences from Falcon:
 - A simplified public/private basis story tied to the Lattice Isomorphism Problem
 - A browser-native exhibit showing why HAWK was positioned as Falcon's conceptual successor, and what the July 2026 key-recovery attack did to that story
 
-The UI opens with a five-step guided learning path and then walks through six exhibits:
+The UI opens with an exhibit strip that jumps to each exhibit and then walks through six exhibits:
 
 - The three lattice signatures at a glance, including a full side-by-side comparison matrix
 - A short basis versus a bad basis of *one* lattice — the basis-reduction picture, which shows why a short basis is worth having: both bases are unimodular recombinations (determinant 4) that render the identical dot grid, and a draggable hash target animates coordinate rounding as basis-step arrows from the origin, showing how the choice of basis changes the rounded point even though the grid stays fixed — and why module-LIP is a different problem: an isometry between two forms (given the public Gram matrix Q = B\*B, find the unimodular U with Q = U\*U; HAWK v1.1 §6.6, Definition 7), not a change of basis within one lattice, which is only linear algebra — followed by a cryptanalysis panel carrying the July 2026 result, because that exhibit is exactly where the assumption moved — including a live runner that executes the key-recovery reduction at toy parameters and recovers a working basis from the public key alone, and a short related note on Polar-KEM, a 2026 NGCC candidate whose LIP-based key falls to one line of linear algebra because its public key was not a random LIP instance
@@ -138,7 +138,7 @@ Use this repo when you want to:
 
 **[systemslibrarian.github.io/crypto-lab-hawk](https://systemslibrarian.github.io/crypto-lab-hawk/)**
 
-The lab opens with a five-step guided path, then six exhibits: the three lattice signatures at a glance, a module-LIP short-basis vs bad-basis view, a step-through of HAWK's integer-only discrete Gaussian sampling against Falcon's, a live HAWK-512/1024 signing walkthrough that exposes the verification identity and norm bound with real numbers, a standardization roadmap ending in the July 2026 withdrawal, and a glossary plus self-check. A keygen → sign → verify → tamper-reject self-test runs on page load and reports as a header badge.
+The lab opens with an exhibit strip, then six exhibits: the three lattice signatures at a glance, a module-LIP short-basis vs bad-basis view, a step-through of HAWK's integer-only discrete Gaussian sampling against Falcon's, a live HAWK-512/1024 signing walkthrough that exposes the verification identity and norm bound with real numbers, a standardization roadmap ending in the July 2026 withdrawal, and a glossary plus self-check. A keygen → sign → verify → tamper-reject self-test runs on page load and reports as a header badge.
 
 ## What Can Go Wrong
 
@@ -214,12 +214,6 @@ npm test
 
 The app is static and deploys to GitHub Pages with base path `/crypto-lab-hawk/`.
 
----
-
-*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
-
-*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
-
 ## Further reading
 
 <!-- BEGIN GENERATED FURTHER READING -->
@@ -250,3 +244,9 @@ The research papers and specifications behind this lab: where each construction 
 <!-- END GENERATED RELATED DEMOS -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+---
+
+*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
+
+*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
