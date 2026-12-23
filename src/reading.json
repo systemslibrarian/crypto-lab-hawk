@@ -21,7 +21,7 @@
     "doi": "10.62056/a3qjp2w9p",
     "catalogId": "CL7172",
     "checkedUtc": "2026-12-23",
-    "note": "Shows that an adversary who knows a nontrivial automorphism of HAWK's secret lattice can reduce key recovery to a lattice isomorphism problem of at most half the rank; Exhibit 1.5 explains how the July 2026 attack removed that condition."
+    "note": "Shows that HAWK's key-recovery problem, search rank-2 module-LIP, reduces to a lattice isomorphism problem of at most half the rank when the adversary knows a nontrivial automorphism of the underlying lattice; Exhibit 1.5 explains how the July 2026 attack removed that condition."
   },
   {
     "label": "Power-analysis attack on HAWK's sampler",
@@ -29,7 +29,7 @@
     "doi": "10.46586/tches.v2024.i4.156-178",
     "catalogId": "CL450",
     "checkedUtc": "2026-12-23",
-    "note": "Recovers HAWK keys by simple power analysis of the discrete Gaussian sampler in the unprotected reference implementation on an ARM Cortex-M4, the leakage the section after Exhibit 3 says a fixed table walk does not remove."
+    "note": "Recovers HAWK keys by simple power analysis of the discrete Gaussian sampler in the unprotected reference implementation on an ARM Cortex-M4, the leakage that the section “A fixed table walk can still leak power” describes."
   },
   {
     "label": "Key recovery from sampler sign leakage",
