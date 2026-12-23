@@ -177,14 +177,6 @@ npm install
 npm run dev
 ```
 
-## Related Demos
-
-- [crypto-lab-falcon-seal](https://systemslibrarian.github.io/crypto-lab-falcon-seal/) — Falcon, the compact lattice signature HAWK is positioned to succeed.
-- [crypto-lab-dilithium-seal](https://systemslibrarian.github.io/crypto-lab-dilithium-seal/) — ML-DSA (FIPS 204), the production PQ signature standard.
-- [crypto-lab-sphincs-ledger](https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/) — SLH-DSA, the hash-based PQ signature alternative.
-- [crypto-lab-multivariate](https://systemslibrarian.github.io/crypto-lab-multivariate/) — UOV, a non-lattice PQ signature family for contrast.
-- [crypto-lab-hybrid-sign](https://systemslibrarian.github.io/crypto-lab-hybrid-sign/) — composite Ed25519 + ML-DSA-65 signatures for transitional deployment.
-
 ## References
 
 - Halmans, Kumar and Güneysu, [*Flying, Not Floating: Precise Fixed-Point Falcon on Embedded Processors*](https://eprint.iacr.org/2026/2431), ePrint 2026/2431, released 12 October 2026 — preprint reporting fixed-point Falcon-512/1024 on Cortex-M4. This is an implementation result with precision and memory tradeoffs, not a final FN-DSA standard or independent side-channel assurance. This lab retains its illustrative float-heavy sampler.
@@ -232,10 +224,29 @@ The app is static and deploys to GitHub Pages with base path `/crypto-lab-hawk/`
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
+- **Original HAWK paper.** L. Ducas, E. W. Postlethwaite, L. N. Pulles, W. P. J. van Woerden. Hawk: Module LIP Makes Lattice Signatures Fast, Compact and Simple. ASIACRYPT 2022, Lecture Notes in Computer Science 13794, Springer, 2022. [doi:10.1007/978-3-031-22972-5_3](https://doi.org/10.1007/978-3-031-22972-5_3). Introduces HAWK, a lattice signature built on the module lattice isomorphism problem: the scheme whose verification identity, sampler and parameter sets Exhibits 1 to 3 model.
+- **Lattice reduction of Z^n with blocksize n/2.** L. Ducas. Provable Lattice Reduction of Z^n with Blocksize n/2. Designs, Codes and Cryptography 92(4), 2024 (published online 2023). [doi:10.1007/s10623-023-01320-7](https://doi.org/10.1007/s10623-023-01320-7). Proves that the lattice isomorphism problem for Z^n can be solved with polynomially many shortest-vector calls in dimension at most n/2 + 1, the block reduction that Exhibit 1.5 says the July 2026 key-recovery attack runs.
+- **Automorphism attack avenue on HAWK.** D. M. H. van Gent, L. N. Pulles. HAWK: Having Automorphisms Weakens Key. IACR Communications in Cryptology 2(2), 2025. [doi:10.62056/a3qjp2w9p](https://doi.org/10.62056/a3qjp2w9p). Shows that an adversary who knows a nontrivial automorphism of HAWK's secret lattice can reduce key recovery to a lattice isomorphism problem of at most half the rank; Exhibit 1.5 explains how the July 2026 attack removed that condition.
+- **Power-analysis attack on HAWK's sampler.** M. Guerreau, M. Rossi. A Not So Discrete Sampler: Power Analysis Attacks on HAWK signature scheme. IACR Transactions on Cryptographic Hardware and Embedded Systems 2024(4), 2024. [doi:10.46586/tches.v2024.i4.156-178](https://doi.org/10.46586/tches.v2024.i4.156-178). Recovers HAWK keys by simple power analysis of the discrete Gaussian sampler in the unprotected reference implementation on an ARM Cortex-M4, the leakage the section after Exhibit 3 says a fixed table walk does not remove.
+- **Key recovery from sampler sign leakage.** B. Chi, C. Lee, I. Lee. HAWK with Hint: Algebraic Key Recovery from Side-Channel Leakage. ACM SIGSAC Conference on Computer and Communications Security (CCS), 2026. [doi:10.1145/3830454.3846757](https://doi.org/10.1145/3830454.3846757). Combines leaked signs of HAWK-1024's sampler outputs with the public Gram matrix to recover the secret key from measured signing traces and in simulated noisy-sign trials, the study the same section describes.
 - **ML-DSA comparison standard.** National Institute of Standards and Technology (US). Module-lattice-based digital signature standard. 2024. [doi:10.6028/NIST.FIPS.204](https://doi.org/10.6028/NIST.FIPS.204). The defining standardized-signature construction for the separate ML-DSA comparison.
 - **Ed25519 comparison standard.** S. Josefsson, I. Liusvaara. Edwards-Curve Digital Signature Algorithm (EdDSA). RFC 8032, RFC Editor, 2017. [doi:10.17487/RFC8032](https://doi.org/10.17487/RFC8032). The defining EdDSA specification for the separate Ed25519 comparison.
 - **SHA-2 component.** National Institute of Standards and Technology (US). Secure Hash Standard (SHS). FIPS 180-4, NIST, 2015. [doi:10.6028/NIST.FIPS.180-4](https://doi.org/10.6028/NIST.FIPS.180-4). The defining SHA-256 and SHA-512 function specification for the hash component.
 
 <!-- END GENERATED FURTHER READING -->
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [Falcon Seal](https://systemslibrarian.github.io/crypto-lab-falcon-seal/)
+- [Dilithium Seal](https://systemslibrarian.github.io/crypto-lab-dilithium-seal/)
+- [SPHINCS+ Ledger](https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/)
+- [Multivariate UOV](https://systemslibrarian.github.io/crypto-lab-multivariate/)
+- [Hybrid Sign](https://systemslibrarian.github.io/crypto-lab-hybrid-sign/)
+
+<!-- END GENERATED RELATED DEMOS -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.

@@ -1,0 +1,7 @@
+[
+  { "id": "falcon-seal", "title": "Falcon Seal" },
+  { "id": "dilithium-seal", "title": "Dilithium Seal" },
+  { "id": "sphincs-ledger", "title": "SPHINCS+ Ledger" },
+  { "id": "multivariate", "title": "Multivariate UOV" },
+  { "id": "hybrid-sign", "title": "Hybrid Sign" }
+]

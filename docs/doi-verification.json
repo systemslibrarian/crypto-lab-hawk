@@ -49,6 +49,83 @@
       "officialSource": "https://csrc.nist.gov/pubs/fips/180-4/upd1/final",
       "crossrefSource": "https://api.crossref.org/works/10.6028/NIST.FIPS.180-4",
       "note": null
+    },
+    {
+      "catalogId": "EP2022-1155",
+      "doi": "10.1007/978-3-031-22972-5_3",
+      "title": "Hawk: Module LIP Makes Lattice Signatures Fast, Compact and Simple",
+      "authors": [
+        "Léo Ducas",
+        "Eamonn W. Postlethwaite",
+        "Ludo N. Pulles",
+        "Wessel P. J. van Woerden"
+      ],
+      "year": "2022",
+      "venue": "Advances in Cryptology – ASIACRYPT 2022, Lecture Notes in Computer Science 13794",
+      "publisher": "Springer",
+      "citation": "L. Ducas, E. W. Postlethwaite, L. N. Pulles, W. P. J. van Woerden. Hawk: Module LIP Makes Lattice Signatures Fast, Compact and Simple. ASIACRYPT 2022, Lecture Notes in Computer Science 13794, Springer, 2022.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-031-22972-5_3"
+    },
+    {
+      "catalogId": "EP2023-0447",
+      "doi": "10.1007/s10623-023-01320-7",
+      "title": "Provable lattice reduction of Z^n with blocksize n/2",
+      "authors": [
+        "Léo Ducas"
+      ],
+      "year": "2023",
+      "venue": "Designs, Codes and Cryptography 92(4)",
+      "publisher": "Springer Nature",
+      "citation": "L. Ducas. Provable Lattice Reduction of Z^n with Blocksize n/2. Designs, Codes and Cryptography 92(4), 2024 (published online 2023).",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1007/s10623-023-01320-7"
+    },
+    {
+      "catalogId": "CL7172",
+      "doi": "10.62056/a3qjp2w9p",
+      "title": "HAWK: Having Automorphisms Weakens Key",
+      "authors": [
+        "Daniël van Gent",
+        "Ludo N. Pulles"
+      ],
+      "year": "2025",
+      "venue": "IACR Communications in Cryptology 2(2)",
+      "publisher": "International Association for Cryptologic Research",
+      "citation": "D. M. H. van Gent, L. N. Pulles. HAWK: Having Automorphisms Weakens Key. IACR Communications in Cryptology 2(2), 2025.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.62056/a3qjp2w9p"
+    },
+    {
+      "catalogId": "CL450",
+      "doi": "10.46586/tches.v2024.i4.156-178",
+      "title": "A Not So Discrete Sampler: Power Analysis Attacks on HAWK signature scheme",
+      "authors": [
+        "Morgane Guerreau",
+        "Mélissa Rossi"
+      ],
+      "year": "2024",
+      "venue": "IACR Transactions on Cryptographic Hardware and Embedded Systems 2024(4)",
+      "publisher": "International Association for Cryptologic Research",
+      "citation": "M. Guerreau, M. Rossi. A Not So Discrete Sampler: Power Analysis Attacks on HAWK signature scheme. IACR Transactions on Cryptographic Hardware and Embedded Systems 2024(4), 2024.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.46586/tches.v2024.i4.156-178"
+    },
+    {
+      "catalogId": "CL2384",
+      "doi": "10.1145/3830454.3846757",
+      "title": "HAWK with Hint: Algebraic Key Recovery from Side-Channel Leakage",
+      "authors": [
+        "Byoungchan Chi",
+        "Changmin Lee",
+        "Inhun Lee"
+      ],
+      "year": "2026",
+      "venue": "Proceedings of the 2026 ACM SIGSAC Conference on Computer and Communications Security",
+      "publisher": "Association for Computing Machinery",
+      "citation": "B. Chi, C. Lee, I. Lee. HAWK with Hint: Algebraic Key Recovery from Side-Channel Leakage. ACM SIGSAC Conference on Computer and Communications Security (CCS), 2026.",
+      "checkedUtc": "2026-12-23",
+      "metadataSource": "https://api.openalex.org/works/doi:10.1145/3830454.3846757"
     }
   ]
 }

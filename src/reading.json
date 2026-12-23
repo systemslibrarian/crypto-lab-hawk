@@ -1,5 +1,45 @@
 [
   {
+    "label": "Original HAWK paper",
+    "citation": "L. Ducas, E. W. Postlethwaite, L. N. Pulles, W. P. J. van Woerden. Hawk: Module LIP Makes Lattice Signatures Fast, Compact and Simple. ASIACRYPT 2022, Lecture Notes in Computer Science 13794, Springer, 2022.",
+    "doi": "10.1007/978-3-031-22972-5_3",
+    "catalogId": "EP2022-1155",
+    "checkedUtc": "2026-12-23",
+    "note": "Introduces HAWK, a lattice signature built on the module lattice isomorphism problem: the scheme whose verification identity, sampler and parameter sets Exhibits 1 to 3 model."
+  },
+  {
+    "label": "Lattice reduction of Z^n with blocksize n/2",
+    "citation": "L. Ducas. Provable Lattice Reduction of Z^n with Blocksize n/2. Designs, Codes and Cryptography 92(4), 2024 (published online 2023).",
+    "doi": "10.1007/s10623-023-01320-7",
+    "catalogId": "EP2023-0447",
+    "checkedUtc": "2026-12-23",
+    "note": "Proves that the lattice isomorphism problem for Z^n can be solved with polynomially many shortest-vector calls in dimension at most n/2 + 1, the block reduction that Exhibit 1.5 says the July 2026 key-recovery attack runs."
+  },
+  {
+    "label": "Automorphism attack avenue on HAWK",
+    "citation": "D. M. H. van Gent, L. N. Pulles. HAWK: Having Automorphisms Weakens Key. IACR Communications in Cryptology 2(2), 2025.",
+    "doi": "10.62056/a3qjp2w9p",
+    "catalogId": "CL7172",
+    "checkedUtc": "2026-12-23",
+    "note": "Shows that an adversary who knows a nontrivial automorphism of HAWK's secret lattice can reduce key recovery to a lattice isomorphism problem of at most half the rank; Exhibit 1.5 explains how the July 2026 attack removed that condition."
+  },
+  {
+    "label": "Power-analysis attack on HAWK's sampler",
+    "citation": "M. Guerreau, M. Rossi. A Not So Discrete Sampler: Power Analysis Attacks on HAWK signature scheme. IACR Transactions on Cryptographic Hardware and Embedded Systems 2024(4), 2024.",
+    "doi": "10.46586/tches.v2024.i4.156-178",
+    "catalogId": "CL450",
+    "checkedUtc": "2026-12-23",
+    "note": "Recovers HAWK keys by simple power analysis of the discrete Gaussian sampler in the unprotected reference implementation on an ARM Cortex-M4, the leakage the section after Exhibit 3 says a fixed table walk does not remove."
+  },
+  {
+    "label": "Key recovery from sampler sign leakage",
+    "citation": "B. Chi, C. Lee, I. Lee. HAWK with Hint: Algebraic Key Recovery from Side-Channel Leakage. ACM SIGSAC Conference on Computer and Communications Security (CCS), 2026.",
+    "doi": "10.1145/3830454.3846757",
+    "catalogId": "CL2384",
+    "checkedUtc": "2026-12-23",
+    "note": "Combines leaked signs of HAWK-1024's sampler outputs with the public Gram matrix to recover the secret key from measured signing traces and in simulated noisy-sign trials, the study the same section describes."
+  },
+  {
     "label": "ML-DSA comparison standard",
     "citation": "National Institute of Standards and Technology (US). Module-lattice-based digital signature standard. 2024.",
     "doi": "10.6028/NIST.FIPS.204",

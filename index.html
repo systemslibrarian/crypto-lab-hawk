@@ -155,8 +155,13 @@
 
 <section id="further-reading" aria-labelledby="further-reading-title">
     <h2 id="further-reading-title">Further reading</h2>
-    <p>Construction specifications and implementation references for the components and comparisons named below.</p>
-    <ul>
+    <p>The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.</p>
+    <ul role="list">
+      <li><strong>Original HAWK paper.</strong> L. Ducas, E. W. Postlethwaite, L. N. Pulles, W. P. J. van Woerden. Hawk: Module LIP Makes Lattice Signatures Fast, Compact and Simple. ASIACRYPT 2022, Lecture Notes in Computer Science 13794, Springer, 2022. <a href="https://doi.org/10.1007/978-3-031-22972-5_3" target="_blank" rel="noopener noreferrer">doi:10.1007/978-3-031-22972-5_3</a>. Introduces HAWK, a lattice signature built on the module lattice isomorphism problem: the scheme whose verification identity, sampler and parameter sets Exhibits 1 to 3 model.</li>
+      <li><strong>Lattice reduction of Z^n with blocksize n/2.</strong> L. Ducas. Provable Lattice Reduction of Z^n with Blocksize n/2. Designs, Codes and Cryptography 92(4), 2024 (published online 2023). <a href="https://doi.org/10.1007/s10623-023-01320-7" target="_blank" rel="noopener noreferrer">doi:10.1007/s10623-023-01320-7</a>. Proves that the lattice isomorphism problem for Z^n can be solved with polynomially many shortest-vector calls in dimension at most n/2 + 1, the block reduction that Exhibit 1.5 says the July 2026 key-recovery attack runs.</li>
+      <li><strong>Automorphism attack avenue on HAWK.</strong> D. M. H. van Gent, L. N. Pulles. HAWK: Having Automorphisms Weakens Key. IACR Communications in Cryptology 2(2), 2025. <a href="https://doi.org/10.62056/a3qjp2w9p" target="_blank" rel="noopener noreferrer">doi:10.62056/a3qjp2w9p</a>. Shows that an adversary who knows a nontrivial automorphism of HAWK&#39;s secret lattice can reduce key recovery to a lattice isomorphism problem of at most half the rank; Exhibit 1.5 explains how the July 2026 attack removed that condition.</li>
+      <li><strong>Power-analysis attack on HAWK&#39;s sampler.</strong> M. Guerreau, M. Rossi. A Not So Discrete Sampler: Power Analysis Attacks on HAWK signature scheme. IACR Transactions on Cryptographic Hardware and Embedded Systems 2024(4), 2024. <a href="https://doi.org/10.46586/tches.v2024.i4.156-178" target="_blank" rel="noopener noreferrer">doi:10.46586/tches.v2024.i4.156-178</a>. Recovers HAWK keys by simple power analysis of the discrete Gaussian sampler in the unprotected reference implementation on an ARM Cortex-M4, the leakage the section after Exhibit 3 says a fixed table walk does not remove.</li>
+      <li><strong>Key recovery from sampler sign leakage.</strong> B. Chi, C. Lee, I. Lee. HAWK with Hint: Algebraic Key Recovery from Side-Channel Leakage. ACM SIGSAC Conference on Computer and Communications Security (CCS), 2026. <a href="https://doi.org/10.1145/3830454.3846757" target="_blank" rel="noopener noreferrer">doi:10.1145/3830454.3846757</a>. Combines leaked signs of HAWK-1024&#39;s sampler outputs with the public Gram matrix to recover the secret key from measured signing traces and in simulated noisy-sign trials, the study the same section describes.</li>
       <li><strong>ML-DSA comparison standard.</strong> National Institute of Standards and Technology (US). Module-lattice-based digital signature standard. 2024. <a href="https://doi.org/10.6028/NIST.FIPS.204" target="_blank" rel="noopener noreferrer">doi:10.6028/NIST.FIPS.204</a>. The defining standardized-signature construction for the separate ML-DSA comparison.</li>
       <li><strong>Ed25519 comparison standard.</strong> S. Josefsson, I. Liusvaara. Edwards-Curve Digital Signature Algorithm (EdDSA). RFC 8032, RFC Editor, 2017. <a href="https://doi.org/10.17487/RFC8032" target="_blank" rel="noopener noreferrer">doi:10.17487/RFC8032</a>. The defining EdDSA specification for the separate Ed25519 comparison.</li>
       <li><strong>SHA-2 component.</strong> National Institute of Standards and Technology (US). Secure Hash Standard (SHS). FIPS 180-4, NIST, 2015. <a href="https://doi.org/10.6028/NIST.FIPS.180-4" target="_blank" rel="noopener noreferrer">doi:10.6028/NIST.FIPS.180-4</a>. The defining SHA-256 and SHA-512 function specification for the hash component.</li>
@@ -164,6 +169,20 @@
   </section>
 
 <!-- END GENERATED FURTHER READING -->
+    <!-- BEGIN GENERATED RELATED DEMOS -->
+
+<nav class="related-demos" aria-labelledby="related-demos-title">
+    <h2 id="related-demos-title">Related demos</h2>
+    <ul role="list">
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-falcon-seal/">Falcon Seal</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-dilithium-seal/">Dilithium Seal</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/">SPHINCS+ Ledger</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-multivariate/">Multivariate UOV</a></li>
+      <li><a href="https://systemslibrarian.github.io/crypto-lab-hybrid-sign/">Hybrid Sign</a></li>
+    </ul>
+  </nav>
+
+<!-- END GENERATED RELATED DEMOS -->
 
 <script type="module" src="/src/main.ts"></script>
   </body>
