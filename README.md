@@ -13,7 +13,7 @@ HAWK’s designers used concrete cryptanalysis and lattice-reduction experiments
 The emphasis is on HAWK's architectural differences from Falcon:
 
 - The reference implementation signs and verifies with integer arithmetic. Its key generation emulates IEEE-754 binary64, and the authors’ optimized AVX2 implementation uses floating-point operations. [Implementation notes in the HAWK paper](https://eprint.iacr.org/2022/1155).
-- No accept/reject loop inside the sampler, unlike ML-DSA's outer rejection loop and Falcon's internal SamplerZ rejection (Falcon's signing restarts outside the sampler too, in two places — Falcon spec, Algorithm 10)
+- No accept/reject loop inside the sampler, unlike ML-DSA's outer rejection loop and Falcon's internal SamplerZ rejection (Falcon's signing restarts outside the sampler too, in two places — Falcon spec, Algorithm 10). HAWK signing can still restart after the sampled vector fails the norm bound. See [HAWK v1.1, Algorithm 15](https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/hawk-spec-round2-web.pdf#page=28).
 - Integer-only discrete Gaussian sampling over Z with fixed tables
 - A simplified public/private basis story tied to the Lattice Isomorphism Problem
 - A browser-native exhibit showing why HAWK was positioned as Falcon's conceptual successor, and what the July 2026 key-recovery attack did to that story
