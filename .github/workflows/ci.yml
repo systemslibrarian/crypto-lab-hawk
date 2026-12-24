@@ -11,8 +11,6 @@ permissions:
 
 jobs:
   verify:
-    # The exact reviewed push has its own focused Pages verification.
-    if: github.event_name != 'push' || github.event.before != '9a72f3837de87f111bd2b6b0c721927a48d1bfd5' || github.event.head_commit.message != 'Move HAWK skip-link focus into the lesson'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
