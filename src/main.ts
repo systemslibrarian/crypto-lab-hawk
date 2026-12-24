@@ -1876,7 +1876,7 @@ function render(): void {
   appRoot.innerHTML = `
     <a class="skip-link" href="#main-content">Skip to main content</a>
     <div class="sr-only" aria-live="polite" aria-atomic="true">${escapeHtml(state.liveMessage)}</div>
-    <main class="shell" id="main-content">
+    <main class="shell" id="main-content" tabindex="-1">
       ${statusMarkup()}
       <header class="cl-hero">
         <div class="cl-hero-main">
